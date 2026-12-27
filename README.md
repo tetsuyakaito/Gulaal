@@ -20,9 +20,13 @@ A boy's sister disappears into a wall painting during Holi. Wearing the kingfish
 
 On solid ground, turning the mask changes the perspective of the painted world. Distant ledges shift into reach, allowing the player to cross spaces that otherwise appear impossible. The same mechanic changes how the player approaches puzzles and encounters.
 
-The adventure spans **22 rooms across six chapters**: A Third Shadow, The Dyers’ Quarter, Two Sides of the Wall, The Stolen Morning, Her Side of the Story, and A Hundred and One. Alongside perspective-shifting platforms, you'll encounter moving and crumbling platforms, linked lanterns, mirror puzzles, cooperative sister echoes, bell and flame relays, and guardian encounters. The storybook includes an interactive word puzzle.
+The adventure spans **22 rooms across six chapters**: A Third Shadow, The Dyers’ Quarter, Two Sides of the Wall, The Stolen Morning, Her Side of the Story, and A Hundred and One. Alongside perspective-shifting platforms, you'll encounter moving and crumbling platforms, linked lanterns, cooperative sister echoes, three linked bell patterns, eleven mirror layouts and a flame relay, and guardian encounters. The storybook includes an interactive word puzzle.
 
 The mask is the core spatial mechanic: stand on a painted ledge, turn the perspective, and ride it into a different position. Dash, strike and rebound in the air to traverse the painted world. Clues and safe respawns let you learn by experimenting.
+
+### The Last Colour
+
+The storybook opens into the playable courtyard. Follow the pink handprints and listen for the two taps. In later rooms, red hunters give chase and turquoise kites dive before pausing to recover. Watch for the Keeper’s shield and jump over the waves of paint. Save a pinch of pink for the rain.
 
 ## Screenshots
 
@@ -45,18 +49,18 @@ The intention was to make the festival feel inseparable from the world and the n
 | Action | Default input |
 | --- | --- |
 | Move | Left / Right arrows |
-| Jump (hold for height) | Space |
-| Strike | A |
-| Turn the mask on a ledge | S |
-| Dash | D |
-| Downward strike / rebound | Down + A |
+| Jump (hold for height) | Up arrow |
+| Strike | Z |
+| Shift pink platforms on a ledge | X |
+| Dash | C |
+| Downward strike / rebound | Down + Z |
 | Ask for a clue | H |
 | Return to safety | R |
 | Pause / remap controls | Esc |
 | Mute / fullscreen | M / F |
 | Turn story page | Enter or click |
 
-Touch controls and remappable keys are included. Room progress, keybindings and mute preferences are stored locally in the browser.
+The opening courtyard shows live key prompts. Dotted lines show where the pink stone will move. Press X again to break the Keeper’s blue shield. Touch controls and remappable keys are included. Room progress, keybindings and mute preferences are stored locally in the browser.
 
 ## Implementation
 
@@ -112,9 +116,9 @@ For deployment, host the contents of `dist/` on a static HTTPS hosting service. 
 
 ### Verification
 
-The current release passed 41/41 automated logic tests, a Chromium gameplay smoke test, offline HTML smoke test, and production browser checks opening and rendering all 22 rooms with no browser errors. Key remapping and persistence and touch layouts were tested. A continuous human playthrough and whole-game performance benchmark have not been measured.
+The Last Colour edition includes 49 logic tests. With Chromium installed (`npx playwright install chromium`), run `npm run browser` for real keyboard interactions and `node tests/campaign.mjs` for accelerated input replay from the opening through every room and the reunion. The 30–45 minute first-run target still needs human timing.
 
-For browser verification, install Chromium with `npx playwright install chromium`, then run `npm run browser`. `npm run release` produces `release/Gulaal.html` for offline play.
+After `npm run release`, open `release/Gulaal.html` offline or run `node tests/offline.mjs`. In the development workspace, `python3 scripts/archive.py` creates Source and private Transfer archives. Run `node tests/browser-extra.mjs` after packaging to verify the archives and production browser behaviour.
 
 ## Credits and AI disclosure
 

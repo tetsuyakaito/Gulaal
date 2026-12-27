@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {radius} from '../src/keeper.js'
 import { game, isOpen, solid, step } from '../src/game.js'
 
 const frameTime = 1 / 120
@@ -84,13 +85,16 @@ function playRoom(index) {
 
   function fight(enemy, health = 0) {
     const reach = enemy.boss ? 2.75 : 2.25
-    for (let frame = 0; frame < 300 && enemy.hp > health; frame++) {
+    for (let frame = 0; frame < 650 && enemy.hp > health; frame++) {
       const dx = enemy.x - player.x
       const direction = Math.sign(dx)
       const facingEnemy = player.face === direction
       const move = Math.abs(dx) > reach - .28 || !facingEnemy ? direction : 0
-      tick({ move, attackPress: canSlash() && facingEnemy && Math.abs(dx) < reach })
+      const wave=enemy.wave
+      const hop=wave&&Array.from({length:wave.count},(_,i)=>Math.abs(dx)-radius(wave,i)).some(d=>d>0&&d<3.1)
+      tick({ move, jumpPress:!!hop&&player.ground,jump:true, attackPress: canSlash() && facingEnemy && Math.abs(dx) < reach })
     }
+    if(enemy.boss)for(let n=0;n<150&&!player.ground;n++)tick()
     assert.equal(enemy.hp, health, `Guardian should reach ${health} health (${describe()})`)
   }
 
@@ -100,7 +104,7 @@ function playRoom(index) {
     assert.ok(room.won, `Could not reach the open arch (${describe()})`)
   }
 
-  return { room, player, walkTo, turn, jumpTo, fight, leave }
+  return { room, player, tick, walkTo, turn, jumpTo, fight, leave }
 }
 
 test('The Borrowed Bridge comes within jumping range after turning', () => {
@@ -137,26 +141,25 @@ test('The Kite Court carries the player on a painted ledge and opens after both 
   leave()
 })
 
-test('The Two Courtyards can be cleared by ringing both bells during jumps', () => {
-  const { room, walkTo, turn, jumpTo, fight, leave } = playRoom(2)
-
-  walkTo(3)
-  jumpTo(6.8, 1)
-  walkTo(7)
-  turn()
-  jumpTo(15.6, 1, { slashAt: 24 })
-  assert.deepEqual(room.bells, [true, false])
-  fight(room.enemies[0])
-
-  walkTo(19.95)
-  jumpTo(25, 3, { slashAt: 57 })
-  assert.deepEqual(room.bells, [true, true])
-  walkTo(26)
-  jumpTo(29.15, 4)
-  walkTo(30.15)
-  jumpTo(33.8, 5, { attack: true })
-  fight(room.enemies[1])
-  leave()
+test('Courtyards require three flower patterns, reversed echoes and a bridge ride',()=>{
+  const {room,walkTo,jumpTo,turn,tick,fight,leave}=playRoom(2)
+  walkTo(3);jumpTo(7,1);turn();jumpTo(15,2)
+  function strike(i){
+    walkTo(15+2.7*i)
+    tick({attackPress:true})
+    for(let n=0;n<40;n++)tick()
+    if(room.chime.wait>0)for(let n=0;n<106;n++)tick()
+  }
+  strike(2)
+  assert.equal(room.chime.round,1)
+  strike(0);strike(1);strike(4)
+  assert.equal(room.chime.round,2)
+  assert.ok(room.r.slabs[3][4])
+  strike(3);strike(4);turn();strike(0)
+  assert.equal(room.chime.round,3)
+  assert.ok(!room.r.slabs[3][4])
+  walkTo(27);jumpTo(31,3);turn();jumpTo(40,4)
+  fight(room.enemies[0]);leave()
 })
 
 test('The Falling Sky can be crossed using a kite rebound and an air dash', () => {
@@ -167,7 +170,7 @@ test('The Falling Sky can be crossed using a kite rebound and an air dash', () =
   walkTo(7.2)
   turn()
   jumpTo(15.4, 2, { diveAt: 46 })
-  assert.equal(room.enemies[0].hp, 1)
+  assert.equal(room.enemies[0].hp, 2)
   fight(room.enemies[0])
 
   turn()
@@ -186,8 +189,8 @@ test('The Falling Sky can be crossed using a kite rebound and an air dash', () =
   leave()
 })
 
-test('The Keeper of Still Things can be defeated by following its mask across four phases', () => {
-  const { room, walkTo, turn, fight, leave } = playRoom(4)
+test('Break the shield, evade the paint and paint the Keeper’s umbrella', () => {
+  const { room, walkTo, turn, fight, tick } = playRoom(4)
   const [keeper] = room.enemies
 
   walkTo(3.9)
@@ -195,10 +198,21 @@ test('The Keeper of Still Things can be defeated by following its mask across fo
     assert.ok(solid(room, keeper), 'The Keeper is tangible in this view')
     fight(keeper, health)
     if (health > 0) {
-      assert.equal(solid(room, keeper), false, 'The Keeper disappears after taking two hits')
+      assert.equal(solid(room, keeper), false, 'The Keeper shields himself after taking two hits')
       assert.equal(isOpen(room), false)
       turn()
     }
   }
-  leave()
+  walkTo(room.r.door)
+  assert.equal(isOpen(room),false)
+  tick({attackPress:true})
+  assert.ok(!room.rescued)
+  turn()
+  tick({attackPress:true})
+  assert.ok(!room.rescued,'The last colour waits until the player is close')
+  walkTo(11.5)
+  tick({attackPress:true})
+  assert.ok(room.rescued)
+  for(let n=0;n<430;n++)tick()
+  assert.ok(isOpen(room)&&room.won)
 })

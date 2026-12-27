@@ -45,9 +45,15 @@ try {
     await keys.press(key)
   }
   assert.equal(pages.size, 6)
+  await advance('pass through the mural',s=>s.mode==='game')
   assert.equal((await read()).roomIndex, 0)
   assert.ok(await page.locator('#world').isVisible())
 
+  assert.deepEqual(await page.locator('#practice kbd').allTextContents(),['←','→','↑','Z','X','C'])
+  for(const key of ['a','s','d','e','w','j','k','q','Shift','Space'])await keys.press(key)
+  await page.clock.fastForward(80)
+  const still=await read()
+  assert.ok(still.p.ground&&!still.p.dash&&!still.p.attack&&!still.view)
   await keys.down('ArrowRight')
   await advance('fall into the gap', ({ p }) => p.dead > 0 && p.y < 0)
   await keys.up('ArrowRight')
@@ -55,18 +61,18 @@ try {
   assert.equal(respawn.p.on, 0)
   assert.equal(respawn.p.x, 0)
 
-  await keys.press('s')
+  await keys.press('x')
   await advance('turn the mask', state => state.view === 1)
   await keys.down('ArrowRight')
   await advance('approach edge', ({ p }) => p.x >= 3)
-  await keys.down('Space')
+  await keys.down('ArrowUp')
   await advance('jump', ({ p }) => p.y > 1 && !p.ground)
   await advance('land on painted bridge', ({ p }) => p.on === 1)
-  await keys.up('Space')
+  await keys.up('ArrowUp')
   await advance('cross bridge', ({ p }) => p.x >= 10)
-  await keys.down('Space')
+  await keys.down('ArrowUp')
   await advance('reach the arch', state => state.mode === 'changing')
-  await keys.up('Space')
+  await keys.up('ArrowUp')
   await keys.up('ArrowRight')
   await advance('enter Kite Court', state => state.mode === 'game' && state.roomIndex === 1)
 
@@ -88,9 +94,9 @@ try {
   const saved = await advance('continue saved game', state => state.mode === 'game')
   assert.equal(saved.roomIndex, 1)
   assert.equal(saved.enemy.length, 2)
-  await keys.press('a')
+  await keys.press('z')
   await advance('slash', ({ p }) => p.attack > 0)
-  await keys.press('d')
+  await keys.press('c')
   await advance('dash', ({ p }) => p.dash > 0 && p.x > 0)
   await keys.press('r')
   await advance('return to safety', ({ p }) => p.dead > 0)
@@ -99,17 +105,17 @@ try {
   async function jumpFrom(x, ledge, { coastAt, slash = false } = {}) {
     await keys.down('ArrowRight')
     await advance('run toward jump', ({ p }) => p.x >= x)
-    await keys.down('Space')
+    await keys.down('ArrowUp')
     if (coastAt) {
       await advance('release before landing', ({ p }) => p.x >= coastAt)
       await keys.up('ArrowRight')
     }
     if (slash) {
       await advance('descend toward kite', ({ p }) => p.vy < 0 && p.y < 2.4)
-      await keys.press('a')
+      await keys.press('z')
     }
     await advance('land on ledge ' + ledge, ({ p }) => p.on === ledge)
-    await keys.up('Space')
+    await keys.up('ArrowUp')
     if (!coastAt) await keys.up('ArrowRight')
   }
 
@@ -120,7 +126,7 @@ try {
       const key = dx < 0 ? 'ArrowLeft' : 'ArrowRight'
       const approach = dx * p.face < 0 || Math.abs(dx) > 2
       if (approach) await keys.down(key)
-      await keys.press('a')
+      await keys.press('z')
       await page.clock.fastForward(80)
       if (approach) await keys.up(key)
       if (!(await read()).enemy[index].hp) return
@@ -128,7 +134,7 @@ try {
     assert.fail('Could not defeat kite ' + index + ': ' + JSON.stringify(await read()))
   }
   await jumpFrom(1.6, 1)
-  await keys.press('s')
+  await keys.press('x')
   await advance('ride the ledge', ({ p, view }) => p.x > 13 && view === 1)
   await defeatKite(0)
   assert.match(await page.locator('#objective').innerText(), /1\/2/)
@@ -153,19 +159,26 @@ try {
     const s=await read()
     if(s.mode==='book')break
     const keeper=s.enemy[0]
-    const dx=(keeper.hp ? keeper.x : 18)-s.p.x
+    const dx=(keeper.hp ? keeper.x : 11.5)-s.p.x
     const opposite=Math.sign(dx)!==s.p.face
     let next=Math.abs(dx)>2.3||opposite||!keeper.hp ? (dx<0?'ArrowLeft':'ArrowRight') : ''
+    if(!keeper.hp&&s.view!==0){
+      next=''
+      if(s.view===1&&s.p.ground)await keys.press('x')
+    }else if(!keeper.hp&&Math.abs(dx)<.8){
+      next=''
+      if(s.mode==='game'&&s.p.ground)await keys.press('z')
+    }
     if(keeper.hp && s.view!==keeper.phase){
       next=''
-      if(s.view===0||s.view===1)await keys.press('s')
+      if(s.view===0||s.view===1)await keys.press('x')
     }
     if(next!==heldDirection){
       if(heldDirection)await keys.up(heldDirection)
       heldDirection=next
       if(next)await keys.down(next)
     }
-    if(keeper.hp&&!s.p.attack)await keys.press('a')
+    if(keeper.hp&&!s.p.attack)await keys.press('z')
     await page.clock.fastForward(60)
   }
   if(heldDirection)await keys.up(heldDirection)

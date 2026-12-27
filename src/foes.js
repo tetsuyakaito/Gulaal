@@ -188,7 +188,7 @@ function ribbons(body,wood,boss){
   }
 }
 
-export function createFoe(boss=false){
+export function createFoe(boss=false,style='kite'){
   const root=new THREE.Group(),body=new THREE.Group()
   root.add(body)
   const wood=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.78})
@@ -199,23 +199,49 @@ export function createFoe(boss=false){
     crown(head,wood)
     for(const s of [-1,1])hands.push(claw(body,wood,s))
   }else kite(body,wood)
+  const fins=[]
+  if(style==='diver'||style==='hunter'){
+    const flying=style==='diver'
+    for(const side of [-1,1]){
+      const fin=relief(body,wood,(cut,gem)=>{
+        cut(ink,0,[[0,-.17],[.32,.27],[.9,.5],[.64,-.09],[.31,-.23]])
+        cut(gold,.025,[[.03,-.12],[.34,.25],[.86,.46],[.57,-.05],[.33,-.19]])
+        cut(flying?0x13b4c7:rose,.05,[[.1,-.1],[.37,.23],[.77,.4],[.54,-.03],[.32,-.14]])
+        gem(cream,.39,.075,.08,.085,.064,0,4)
+      })
+      fin.position.set(side*.42,.09,-.1)
+      fin.scale.set(side*(flying?1:.61),flying?1:.76,1)
+      fins.push(fin)
+    }
+  }
   const flow=ribbons(body,wood,boss)
   const warning=relief(root,light,(cut,gem)=>{
     gem(cream,0,.15,0,.064,.194,0,4)
     gem(pink,0,-.11,0,.056)
   })
+  const shield=boss?new THREE.Mesh(new THREE.TorusGeometry(1.69,.046,8,64),new THREE.MeshBasicMaterial({color:0x89faff})):null
+  if(shield)root.add(shield)
   function update(e,time,active=true){
+    if(shield){
+      shield.visible=!active
+      shield.scale.setScalar(1+.026*sin(time*5))
+    }
     const dir=e.dir,t=time+e.home*.25
-    const wind=e.wind?1-e.wind/(boss?.7:.55):0,strike=e.strike?1:0
+    const wind=e.wind?1-e.wind/(boss?.7:style==='diver'?.75:.55):0,strike=e.strike?1:0
     const hit=Math.min(1,e.hit/.34)**3
     for(const mat of [wood,light]){
-      mat.transparent=!active
-      mat.depthWrite=active
-      mat.opacity=active?1:mat===light?.44:.125
+      mat.transparent=false
+      mat.depthWrite=true
+      mat.opacity=1
       mat.color.setHex(active?0xffffff:0x82daff)
     }
     if(!active)wood.emissive.setHex(0x30528f)
     else wood.emissive.setHex(hit>.35?0xffe5ae:0xf61731).multiplyScalar(hit+wind*.52+strike*.14)
+    fins.forEach((fin,i)=>{
+      const beat=style==='diver'?.38*sin(time*(e.wind?18:7)):-.43
+      fin.rotation.z=(i?1:-1)*(beat+wind*.48-.69*strike-(e.recover?.75:0))
+    })
+    if(e.recover)wood.emissive.setHex(0x58321a)
     warning.visible=!!e.wind
     warning.position.set(dir*(boss?.84:.53),boss?1.12:.76,.67)
     warning.scale.setScalar(1+.22*sin(time*33))

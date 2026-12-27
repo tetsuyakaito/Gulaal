@@ -1,12 +1,12 @@
 // The brother narrates the front of the mural. On the back, she gets the pen.
 export const tale={
   intro:[
-    ['play','One last game','She counted to ten. I counted to a hundred. She never came looking.'],
-    ['hide','Under the stairs','It was Holi. I’d squeezed in behind the water jars, both fists full of pink. I could see her feet through the gap.'],
-    ['taken','A third shadow','A long hand reached out of the painted wall. Her heels lifted. I heard one little scrape as she tried to hold on.'],
-    ['print','Still warm','Her palm had left a pink print on the plaster. I put mine against it. Someone tapped twice on the other side.'],
-    ['mask','The kingfisher','She’d painted me a wooden mask for Holi. One eye was a little higher than the other. The bird on the wall had that same crooked eye.'],
-    ['door','The other side','When the sun moved, the bird lost its face. I put on my mask and lined up its shadow. The wall opened just wide enough for a boy.']
+    ['play','A game of hide-and-seek','On Holi, my sister and I played hide-and-seek in our courtyard. “You hide, Bhaiya,” she said. “I’ll count to ten.”'],
+    ['hide','Behind the water pots','I hid with a fistful of pink gulaal. I was going to throw it on her the moment she found me. She counted to ten. I counted to a hundred. She never came looking.'],
+    ['taken','A hand on the wall','I peeped out. My sister was standing near the old painting. A shadow reached out, caught her by the wrist and pulled her inside.'],
+    ['print','Two little taps','“Where are you?” I called. All I could see was her pink handprint. Then I heard two taps from inside the wall. That was our secret signal. She was still there!'],
+    ['mask','Her Holi gift','At my feet lay the wooden kingfisher mask she had painted for me. I picked it up. The bird in the painting was missing its face. My mask was a perfect fit.'],
+    ['door','My turn to find her','I put on the mask and stood in the sunlight. Its shadow fell on the bird. A door opened in the wall. “Wait for me!” I shouted, and ran in.']
   ],
   thread:[
     ['bell','Our knock','Two taps meant “I’m here.” We used it through the bedroom wall long after we were supposed to be asleep.'],
@@ -24,8 +24,8 @@ export const tale={
   ],
   weaver:[
     ['sun','A stubborn sun','The same drop of yellow hung in the air above the roofs. The same boy was about to sneeze. I’d passed him twice.'],
-    ['keeper','The Keeper','“I was painted to keep this morning safe,” said the man behind the sun. “Do you know how much a single drop of water can take away?”'],
-    ['trapped','The bargain','He showed me our courtyard, and there we were, always about to start our game. “You can have this day forever.”']
+    ['keeper','The Keeper','“I am the Keeper of this painting. When Holi ends, they wash the walls,” he said. “Your sister’s colours can keep this morning alive.”'],
+    ['trapped','The bargain','“Stay here and you can play forever.” I shook my head. “She wants to go home.” The Keeper closed his hand. The sun stopped moving.']
   ],
   rain:[
     ['sister','Her side of the wall','My brother will tell you he found me. It took him ages. I’d already unpicked half the sky by then.'],
@@ -38,11 +38,11 @@ export const tale={
   ],
   truth:[
     ['wall','The last mural','Up close the palace was plaster. A flake came away under my thumb. I could smell wet earth and the guavas our mother was cutting.'],
-    ['keeper','One more morning','“Who will paint me back?” asked the Keeper. My sister took the pink from my fist. “We will. Next Holi.”']
+    ['keeper','One more morning','“If I let the rain fall, it will wash me away,” the Keeper said. He raised his shield. My sister looked at my pouch. “Bhaiya, is there any pink left?”']
   ],
   ending:[
-    ['release','The first drop','I took off the mask. The kingfisher shook out its wings. Somewhere in the market a boy finally sneezed.'],
-    ['home','Home','We tumbled out behind the water jars. On the wall my sister painted a small man in a gold crown. She gave him an umbrella.'],
+    ['release','The first drop','The first drop landed on his umbrella. Then another. The Keeper held out a hand and laughed. For the first time in his life, he could feel the rain.'],
+    ['home','Home','We tumbled out behind the water pots. The rain had washed the courtyard clean. On the wall, a little man in a gold crown waved from under a pink umbrella.'],
     ['found','A hundred and one','“Found you,” I said. She dabbed my nose with pink. “You’re it. And this time, no peeking.”']
   ]
 }

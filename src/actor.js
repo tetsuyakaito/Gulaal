@@ -102,7 +102,13 @@ function birdMask({stroke,oval,finish}, head) {
     oval(gold,14,4,s*22.2,8.7,7.4,4.1,-.12,18)
     oval(ink,15,4,s*23.6,7.3,6.6,3.5,0,16)
     oval(0xfffceb,17.5,6,s*27,1.95,2,1,0,10)
-    oval(0xe54120,16,-6.5,s*21,2.2,2,1)
+    // A carved cheek fan and a reflected speck under the catchlight.
+    oval(0x4bbfd0,13,1,s*26.8,1.45,1,.85)
+    for(let i=0;i<3;i++){
+      const y=-5-i*3
+      stroke(i===1?gold:teal,mirror([[8,y,22-i,.1],[12,y-2,22-i,1.45],[19,y-3,19-i,.1]]))
+    }
+    oval(0xe54120,19,-5,s*21,2.2,2,1)
     oval(gold,-8,-8,s*20,3.3,4.5,2.6)
     oval(red,-8,-8,s*22,1.8,2.5,1.4)
     stroke(sky,mirror([[-6,17,10,2],[-10,23,10,5],[-19,26,8,4],[-28,32,5,0]]),.7)
@@ -178,6 +184,8 @@ function blade({stroke,oval,finish}, hand) {
   oval(gold,8,0,0,2.5,8,4,.15)
   stroke(gold,[[9,0,0,3],[17,0,0,4],[32,2,0,5],[46,8,0,3.4],[56,18,0,0]],.42)
   stroke(ivory,[[10,-2,0,0],[20,-3,0,1.3],[32,-2,0,1.5],[47,6,0,1.5],[56,18,0,0]],.75)
+  stroke(0xfffcda,[[11,2,1,0],[27,5,1,1.3],[44,10,1,1.25],[56,18,0,0]],.65)
+  oval(teal,8,0,4,2.1,2.1,1.4)
   finish(hilt)
   return hilt
 }
@@ -190,7 +198,7 @@ function streamers(parent, material) {
   for(let tail=0;tail<2;tail++) {
     for(let i=0;i<=count;i++) {
       const j=(tail*(count+1)+i)*2
-      const stripe=i===count-2
+      const stripe=i===count-2||i===count-4
       color.setHex(stripe?gold:tail?0x9e1525:0xe91b36)
       colors.push(color.r,color.g,color.b)
       color.setHex(stripe?gold:tail?0xeb3432:0xff6140)
@@ -205,14 +213,18 @@ function streamers(parent, material) {
   const silkMesh=new THREE.Mesh(g,material)
   silkMesh.frustumCulled=false
   parent.add(silkMesh)
-  return (t,speed,vertical,angle) => {
+  let trail=0,lift=0
+  return (t,speed,vertical,angle,dt) => {
+    const lag=1-Math.exp(-9*dt)
+    trail+=(speed-trail)*lag
+    lift+=(vertical-lift)*lag
     for(let tail=0;tail<2;tail++) {
       for(let i=0;i<=count;i++) {
         const u=i/count
         const phase=u*8-t*6-tail
-        const x=-(66+28*speed-tail*10)*u
-        const y=u*(-29+39*speed-vertical*2-tail*13+4*sin(t*2+tail))+
-          sin(phase)*u*8+7*sin(phase*.65)*u
+        const x=-(70+32*trail-tail*10)*u
+        const y=u*(-29+39*trail-lift*2-tail*13+4*sin(t*2+tail))+
+          sin(phase)*u*9+7*sin(phase*.65)*u
         const z=tail*-5+4*sin(phase)*u
         const w=(6-tail*2)*(1-.5*u)*(1+.2*cos(phase))
         const j=2*(tail*(count+1)+i)
@@ -240,11 +252,16 @@ export function createActor() {
   const weapon=blade(paint,near.hand)
   birdMask(paint,head)
   const scarf=streamers(pivot(chest,-11,38,-4),material)
-  let phase=0, run=0, air=0, rush=0, vy=0, reform=1
+  let landing=0,grounded=true,run=0, air=0, rush=0, vy=0, reform=1
   function update(state,t,dt=1/60) {
     const {face=1,vx=0,attack=0,dash=0,hurt=0,dead=0,dive=false,ground=true}=state
     const swing=attack>0?sin(PI*Math.sqrt(1-sat(attack/.28))):0
-    const cut=attack>0?sat((.28-attack)*9):0
+    const progress=sat((.28-attack)/.19)
+    const cut=state.rising&&!dive?1-progress:progress
+    const phase=(state.distance||0)*PI/.96
+    if(ground&&!grounded)landing=sat(-vy/9)
+    grounded=ground
+    landing*=Math.exp(-dt*12)
     const flinch=sat((hurt-.94)*5)
     // Hide at the point of defeat; re-form only at the safe foothold.
     reform=dead>0?0:sat(reform+dt*8)
@@ -253,17 +270,17 @@ export function createActor() {
     air+=((ground?0:1)-air)*blend
     rush+=((dash>0?1:0)-rush)*blend
     vy+=(max(-12,min(state.vy??0,12))-vy)*blend
-    phase+=Math.abs(vx)*dt*PI/.89
+    head.scale.setScalar(1.055)
     facing.visible=reform>0
     facing.scale.setScalar(.01*max(.01,1-(1-reform)**3))
     material.emissive.setRGB(.45*flinch,.075*flinch,.02*flinch)
     facing.scale.x*=face<0?-1:1
     const stride=run*(1-air)*(1-rush)
-    waist.position.y=49+sin(4*t)*.65-stride*(3+3*cos(phase*2))-rush*9
-    chest.rotation.z=-.095-.26*run-.33*rush-.19*swing+.38*flinch
+    waist.position.y=49+sin(4*t)*.65-stride*(3+3*cos(phase*2))-rush*9-landing*8-3*swing
+    chest.rotation.z=-.095-.26*run-.33*rush-.32*swing+.38*flinch-.18*landing
     head.rotation.z=-chest.rotation.z*.75+.05*sin(t*4)+vy*.021
     head.rotation.y=-.24+.09*sin(t*2)
-    scarf(t,run+ rush*.6,vy,chest.rotation.z)
+    scarf(t,run+rush*.6,vy,chest.rotation.z,dt)
     for (const side of [-1,1]) {
       const {hip,knee,foot,shoulder,elbow}=side===1?near:far
       const lift=max(0,-side*sin(phase))
@@ -274,13 +291,13 @@ export function createActor() {
       hip.rotation.z=(Math.atan2(dx,dy)+bend)*(1-air)+jump*air-.08*rush
       knee.rotation.z=-2*bend*(1-air)-air*(side===1?1.52:1.34)
       foot.rotation.z=-(hip.rotation.z+knee.rotation.z)-air*.42-lift*stride*.73
-      const reach=side===1 ? (dive ? .75 : 1.73+.91*cos(PI*cut)) : -1.3
+      const reach=side===1 ? (dive ? .75 : 1.73+1.13*cos(PI*cut)) : -1.3
       const arm=-.31+side*(.34-1.3*stride*cos(phase)-.25*air)-.86*rush+.055*sin(t*4)
       shoulder.rotation.z=arm+(reach-arm)*swing
       elbow.rotation.z=(.87+stride*.28+.21*side)*(1-swing)+swing*.17
     }
     weapon.rotation.z=-(chest.rotation.z+near.shoulder.rotation.z+near.elbow.rotation.z)
-      -.64+.1*sin(4*t)+(dive?-1.19:2-2.5*cut)*swing
+      -.51+.1*sin(4*t)+(dive?-1.19:1.8-2.35*cut)*swing
   }
   return {root,update}
 }

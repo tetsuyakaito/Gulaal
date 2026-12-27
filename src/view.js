@@ -1,3 +1,6 @@
+import {sisterInk} from './book.js'
+import {createWaves,lastColour} from './keeper.js'
+import {echoIndex,xBell} from './chimes.js'
 import * as T from 'three'
 import {canopy,gulal} from './festival.js'
 import {art} from './campaign.js'
@@ -125,13 +128,50 @@ export function makeView(){
       }
       return m
     })
+    // A dotted painted edge marks the destination before the player shifts.
+    const preview=new T.Group()
+    scene.add(preview)
+    const dot=new T.OctahedronGeometry(.067),glow=flat(0xffca95)
+    for(let i=0;i<=12;i++)mesh(preview,dot,glow,i/12-.5,0,0)
     const exit=kit.door()
     exit.position.set(r.door,r.exitY,-.5);scene.add(exit)
+    let rescue=null
+    if(g.index===4){
+      const image=new T.TextureLoader().load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sisterInk()))
+      image.colorSpace=T.SRGBColorSpace
+      const girl=mesh(scene,new T.PlaneGeometry(1.75,1.75),new T.MeshBasicMaterial({map:image,transparent:true,side:T.DoubleSide}),r.door,.91,-.08)
+      girl.scale.x=-1
+      const umbrella=lastColour(scene,reduced)
+      rescue=state=>{
+        umbrella(state)
+        const t=state.rescued||0
+        const free=Math.max(0,Math.min(1,(t-1.05)/1.6))
+        girl.visible=!state.enemies[0].hp
+        girl.position.x=r.door-.3+(Math.min(17,state.p.x+1.05)-r.door+.3)*free
+        girl.position.y=.91+.12*Math.abs(Math.sin(free*Math.PI*5))
+        girl.material.opacity=.78+free*.22
+        if(t>0&&t<.84){
+          const u=t/.84
+          current.dust.burst(state.p.x*(1-u)+13*u,1+2*u+Math.sin(u*Math.PI)*1.2,10,pink,1.6)
+        }
+      }
+    }
     const enemies=g.enemies.map(e=>{
-      const foe=createFoe(e.boss)
+      const foe=createFoe(e.boss,e.style)
       scene.add(foe.root);return foe
     })
     const bells=(r.bells||[]).map(([x,y])=>hangingBell(scene,x,y))
+    const chimes=g.chime?Array.from({length:5},(_,i)=>{
+      const {bell,brass}=hangingBell(scene,xBell(i),2.55)
+      const flower=new T.Group()
+      bell.add(flower)
+      const petal=new T.SphereGeometry(.145,8,6),orange=flat(0xff9151)
+      for(let j=0;j<8;j++)mesh(flower,petal,orange,.24*Math.cos(j*Math.PI/4),1.62+.24*Math.sin(j*Math.PI/4),.12)
+      mesh(flower,petal,flat(0xffeb88),0,1.62,.22)
+      const halo=mesh(bell,new T.TorusGeometry(.71,.045,6,36),flat(0xffda68))
+      const mark=mesh(scene,new T.OctahedronGeometry(.17),flat(pink),xBell(i),.65,0)
+      return {bell,brass,flower,halo,mark}
+    }):[]
     const extra=g.index===5?createParadoxView():r.createView?.(g,slabs)
     if(extra)scene.add(extra.root)
     const shade=mesh(scene,new T.CircleGeometry(.49,24),new T.MeshBasicMaterial({color:0x150a1a,transparent:true,opacity:.53,depthWrite:false}))
@@ -140,7 +180,7 @@ export function makeView(){
     const splash=new T.PointLight(0xff3d74,0,4)
     scene.add(splash)
     const dust=buildDust(scene)
-    current={scene,fringe,kit,slabs,exit,enemies,bells,arc,shade,splash,dust,extra,cx:g.index===0?7.25:5.1,cy:2.1,shake:0,w:0,h:0,previous:g.p.x}
+    current={scene,rescue,waves:g.index===4?createWaves(scene):null,preview,chimes,fringe,kit,slabs,exit,enemies,bells,arc,shade,splash,dust,extra,cx:g.index===0?7.25:5.1,cy:2.1,shake:0,w:0,h:0,previous:g.p.x}
   }
   function draw(g,dt){
     const v=current,{p,r,time:t}=g
@@ -152,15 +192,16 @@ export function makeView(){
     }
     const yaw=Math.atan(.58*g.view),cs=Math.cos(yaw),pitch=.091
     const phase=Math.sin(g.view*Math.PI)
-    const span=Math.min(29,Math.max(14,(g.index===0?13.8:12)*w/h))*(1+(reduced?0:phase*.058))
+    const reveal=g.arrival||0
+    const span=(1-.47*reveal)*Math.max(g.index===4&&g.enemies[0].hp?Math.abs(p.x-g.enemies[0].x)+6:g.chime?17:0,Math.min(29,Math.max(14,(g.index===0?13.8:12)*w/h)))*(1+(reduced?0:phase*.058))
     const height=span*h/w
-    const dest=r.focusX?.(g,span)??Math.max(Math.min(g.index===0?7.25:5,span*.32),Math.min(p.x+Math.min(3,span*.145),r.door-2.2))
+    const dest=g.index===4&&!g.enemies[0].hp?Math.min(14.1,(p.x+18)*.5):g.index===4&&g.enemies[0].hp?(g.enemies[0].x+p.x)/2:r.focusX?.(g,span)??Math.max(Math.min(g.index===0?7.25:5,span*.32),Math.min(p.x+Math.min(3,span*.145),r.door-2.2))
     const rate=1-Math.exp(-6.5*dt)
     v.cx+=(dest-v.cx)*(Math.abs(p.x-v.previous)>3?1:rate)
     v.previous=p.x
-    v.cy+=(Math.max(1.95+Math.max(0,p.y)*.21,p.y+3.6-height/2)-v.cy)*rate
+    v.cy+=(Math.max(g.prism&&p.x<12?2.7:1.95,1.95+Math.max(0,p.y)*.21,p.y+3.6-height/2)-v.cy)*rate
     v.shake=Math.max(0,v.shake-dt*1.5)
-    const center=v.cx+(reduced?0:v.shake*Math.sin(122*t))
+    const center=v.cx+(p.x-v.cx)*reveal+(reduced?0:v.shake*Math.sin(122*t))
     cam.left=-span*cs/2;cam.right=-cam.left
     cam.top=height/2;cam.bottom=-cam.top
     cam.position.set(center+Math.sin(yaw)*50,v.cy+50*Math.tan(pitch),cs*50)
@@ -172,7 +213,17 @@ export function makeView(){
     v.fringe.scale.set(span*cs*1.32,layerH,1)
     v.fringe.position.set(-movement*span,height/2-layerH*.48,-38).applyQuaternion(cam.quaternion).add(cam.position)
     // Keep the projected walking surface glued to physics during camera yaw.
-    v.slabs.forEach((m,i)=>{m.position.x=r.slabs[i][0];m.position.y=r.slabs[i][1]+Math.tan(pitch)*m.position.z/cs})
+    v.slabs.forEach((m,i)=>{if(g.chime)m.visible=!r.slabs[i][4];m.position.x=r.slabs[i][0];m.position.y=r.slabs[i][1]+Math.tan(pitch)*m.position.z/cs})
+    const nextStone=r.slabs[p.on]?.[3]?r.slabs[p.on]:r.slabs
+      .filter(s=>s[3]&&!s[4]&&s[0]+s[3]*g.view>p.x-2)
+      .sort((a,b)=>a[0]+a[3]*g.view-b[0]-b[3]*g.view)[0]
+    v.preview.visible=!!nextStone&&p.ground&&g.view===g.target&&g.index!==4&&(!g.chime||g.chime.round===3||p.x<13)
+    if(v.preview.visible){
+      const [x,y,width,shift]=nextStone
+      v.preview.position.set(x+shift*(1-g.view),y+.09,0)
+      v.preview.scale.set(width,1,1)
+      for(const d of v.preview.children)d.scale.x=1/width
+    }
     const pan=50*(center/r.door-.5)
     sky.style.transform='scale(1.14) translate('+(-pan*.115+g.view*2.85)+'%,'+((v.cy-2)*1.6)+'%)'
     v.exit.children[1].material.color.set(isOpen(g)?0xffffff:0x49213a)
@@ -183,22 +234,37 @@ export function makeView(){
     v.arc.visible=!!p.attack&&!p.dead
     if(p.attack){
       v.arc.position.set(p.x,p.y+.78,.6)
-      v.arc.rotation.z=(p.dive?-Math.PI/2:p.face===1?0:Math.PI)+(p.attack-.14)*p.face*4
+      v.arc.rotation.z=(p.dive?-Math.PI/2:p.face===1?0:Math.PI)+(p.attack-.14)*p.face*(p.rising&&!p.dive?-5:5)
       v.arc.material.opacity=Math.sin(p.attack/.28*Math.PI)
     }
     v.enemies.forEach((obj,i)=>{
       const e=g.enemies[i]
-      obj.root.visible=e.hp>0
+      const small=e.boss&&!e.hp
+      obj.root.visible=e.hp>0||e.boss
+      if(small)obj.root.scale.setScalar(.67)
       obj.root.position.set(e.x,e.y,.1)
-      obj.update(e,t,solid(g,e))
+      obj.update(e,t,small||solid(g,e))
     })
+    v.rescue?.(g)
+    v.waves?.(g,g.enemies[0])
     v.bells.forEach(({bell,brass},i)=>{
       brass.emissive.setHex(g.bells[i]?0xbd1243:0x763616)
       bell.rotation.z=Math.sin(t*3+i)*.024
     })
+    v.chimes.forEach(({bell,brass,flower,halo,mark},i)=>{
+      const {lights,flowers,near,round}=g.chime
+      flower.visible=!!(flowers&1<<i)
+      halo.visible=!!(lights&1<<i)
+      brass.emissive.setHex(halo.visible?0xff8330:0x361418)
+      bell.rotation.z=Math.sin(t*3+i)*.036
+      mark.visible=round<3&&near>=0&&(near===i||echoIndex(round,near,g.target)===i)
+      mark.material.color.setHex(near===i?pink:0xffefce)
+      mark.position.y=4.98+.06*Math.cos(t*5)
+    })
     v.extra?.update(g)
     v.splash.intensity*=Math.exp(-dt*10)
     for(const {type,x,y} of g.events){
+      if(type==='step'&&!reduced)v.dust.burst(x-p.face*.12,y+.03,4,0xf9a467,.72)
       if(type==='land'||type==='jump')v.dust.burst(x,y,13,gold,1.7)
       if(type==='slash')v.dust.burst(x+p.face,y,24,gold,3)
       if(['hurt','hit','die','burst','turn','open','bell','return'].includes(type)){

@@ -62,12 +62,14 @@ function story(kind,cb){
 }
 function enter(index,replay=false){
   const book=storyAt[index] || (index===0&&replay?'intro':null)
-  if(book)story(book,()=>start(index))
+  if(book)story(book,duration=>start(index,duration))
   else start(index)
 }
-function start(index){
+let arrival
+function start(index,duration=0){
   roomIndex=index
   g=game(index)
+  if(index===0)for(const {item} of keys)item.classList.remove('tried')
   if(!view){
     try{view=makeView()}catch(error){
       console.error(error)
@@ -83,7 +85,20 @@ function start(index){
   el('room').textContent=roomLabel(index)+'  ·  '+(index===4?'The Last Mural':g.r.name)
   el('boss').hidden=index!==4
   el('health').innerHTML='<i></i>'.repeat(5)
-  modeTo('game');draw(0)
+  modeTo('game')
+  if(duration){
+    mode='changing'
+    arrival={time:performance.now(),duration}
+    el('stage').classList.add('arriving')
+    g.arrival=1
+    draw(0)
+    return ()=>{
+      arrival=null;g.arrival=0
+      el('stage').classList.remove('arriving')
+      modeTo('game');draw(0)
+    }
+  }
+  draw(0)
 }
 function nextRoom(){
   mode='changing';clear()
@@ -112,7 +127,7 @@ function setMute(value){
   el('sound').classList.toggle('silent',muted)
   el('sound').setAttribute('aria-label',muted?'Enable audio':'Mute audio')
 }
-el('start').onclick=()=>story('intro',()=>start(0))
+el('start').onclick=()=>story('intro',duration=>start(0,duration))
 el('resume').onclick=()=>start(Number(storage.read('room')))
 el('retry').onclick=()=>start(roomIndex)
 el('home').onclick=()=>modeTo('title')
@@ -180,6 +195,29 @@ function input(){
 function label(id,text){
   if(el(id).textContent!==text)el(id).textContent=text
 }
+const practice=el('practice')
+const keys=['left','right','jump','attack','turn','dash'].map((action,i)=>{
+  const item=document.createElement('span')
+  const key=document.createElement('kbd')
+  item.append(key,' '+['Back','Forward','Jump','Attack','Move platforms','Dash'][i])
+  practice.append(item)
+  return {item,key,action}
+})
+function showPractice(){
+  practice.hidden=mobile||roomIndex>1||roomIndex===1&&g.enemies[0].hp===0
+  if(practice.hidden)return
+  for(const {item,key,action} of keys){
+    const name=button(action)
+    if(key.textContent!==name)key.textContent=name
+    const active=controls.pressed(held,action)||({jump:g.p.vy>0,attack:g.p.attack,turn:g.view!==g.target,dash:g.p.dash})[action]
+    item.classList.toggle('pressed',!!active)
+    if(active)item.classList.add('tried')
+  }
+}
+function labelBoss(title){
+  const name=el('boss').querySelector('span')
+  if(name.textContent!==title)name.textContent=title
+}
 function draw(dt){
   const {p,r,enemies,bells}=g
   view.draw(g,dt)
@@ -192,10 +230,13 @@ function draw(dt){
   if(enemies.length&&roomIndex!==4)progress.push('Kites '+(enemies.length-enemiesLeft)+'/'+enemies.length)
   if(r.objective)progress.unshift(r.objective(g))
   if(roomIndex===4){
+    labelBoss(enemies[0].hp>4?'I · The Keeper’s shield':'II · Waves of gulaal')
+    if(!enemiesLeft)progress.push('III · The last colour')
     el('boss').style.setProperty('--life',enemies[0].hp*12.5+'%')
     el('stage').classList.toggle('reunion',!enemiesLeft)
   }
-  label('objective',isOpen(g)?'Reach the arch':progress.join('   ·   ')|| (roomIndex===5?'Fill the lotus':'Break the seal'))
+  label('objective',g.rescued?'The way home':roomIndex===0&&p.x<12?'Cross the gap':isOpen(g)?'Reach the arch':progress.join('   ·   ')|| (roomIndex===5?'Fill the lotus':roomIndex===0?'Cross the gap':roomIndex===4?'Break his spell':'Break the seal'))
+  showPractice()
   const text=lesson(g,button)
   label('hint',text)
   el('hint').classList.toggle('teach',roomIndex===0&&!g.tipTime)
@@ -210,7 +251,14 @@ function animate(now){
     while(debt>=1/120){step(g,input(),1/120);debt-=1/120}
     draw(dt)
     if(g.won)nextRoom()
-  }else debt=0
+  }else{
+    debt=0
+    if(arrival){
+      const u=Math.max(0,Math.min(1,((now-arrival.time)/arrival.duration-.48)/.52))
+      g.arrival=1-u*u*(3-2*u)
+      draw(dt)
+    }
+  }
   requestAnimationFrame(animate)
 }
 requestAnimationFrame(animate)

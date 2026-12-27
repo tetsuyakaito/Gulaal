@@ -107,3 +107,10 @@ nav{top:2vh}
 @media(max-width:800px){#routes{grid-template-columns:repeat(2,1fr)}#panel .actions{gap:14px}#panel #guide{font-size:16px}#panel .rosette{display:none}#panel .actions{margin-top:12px}#objective{font-size:14px}nav{gap:2px}}
 @media(max-width:540px){#routes{grid-template-columns:1fr}#title:has(#resume:not([hidden])) .actions{gap:1.4vh;margin-top:3vh}}
 @media(pointer:coarse){#hint{bottom:18%;padding:6px 14px}}
+
+#practice:not([hidden]){position:absolute;display:flex;justify-content:center;align-items:center;gap:1.2em;width:100%;bottom:14.8%;font:600 clamp(15px,1.3vw,24px) 'Cormorant Garamond',serif;color:#fff0d5;text-shadow:0 1px 4px #080509;pointer-events:none;background:linear-gradient(90deg,transparent 10%,#130f1aba 32% 68%,transparent 90%);padding:.6em 0}
+#practice span{white-space:nowrap}
+#practice kbd{display:inline-grid;place-items:center;min-width:1.65em;height:1.65em;padding:0 .22em;margin-right:.14em;letter-spacing:0;color:#fff1d3;border:1px solid #ecc99099;border-radius:4px;background:#180f19db;font:600 .9em system-ui}
+#practice .tried kbd{border-color:#ff8e96;color:#ffcf98}
+#practice .pressed kbd{background:#ffaab5;color:#291323;transform:translateY(2px)}
+@media(max-width:720px){#practice:not([hidden]){flex-wrap:wrap;gap:.35em .8em;bottom:18%;font-size:13px}}

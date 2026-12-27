@@ -38,6 +38,7 @@ function child(sister = false, masked = false, standing = false) {
   <path stroke="${paper}" fill="none" stroke-width="2" d="M51-151L60-143 M48-148L57-140 M-56-119L-56-110"/>
   </g>`
 }
+export const sisterInk=()=>'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="-132 -220 235 235">'+child(true,false,true)+'</svg>'
 const palm = `<g fill="${pink}" transform="rotate(-19)">
   <path d="M-19 12Q-28 3-33-14Q-32-21-26-14L-18-5Q-19-27-7-18Q12-19 19-12Q24 3 10 18Q-8 28-19 12Z"/>
   ${repeat(4,i=>`<ellipse cx="${i*12-16}" cy="${[-34,-41,-37,-27][i]}" rx="4" ry="13" transform="rotate(${i*7-10} ${i*12-16} -10)"/>`)}
@@ -127,7 +128,7 @@ function vignette(scene,dust){
       case 'strings':case 'line':return repeat(4,i=>thread('M'+(196+i*154)+' 120v354',i===1||i===2?pink:ink,4))+place(child(),261,578,1.2)+place(child(true),589,578,1.2,true)+place(crown,430,334,.7)
       case 'wall':return boy(320)+path('M399 0H654L685 206L497 283L541 377L423 495L435 310L378 278L449 202Z')+place(dust,465,341,.47)
       case 'release':return sky+place(bird,388,371,3.38)+place(dust,471,388,1.72)+repeat(9,i=>orb(151+i*66,568+Math.sin(i)*32,i%3+4,pink))
-      case 'home':return girl(496)+place(jar,228,632,1.03)+place(king,594,501,.44)+path('M448 378Q583 190 732 378Z',pink)+thread('M584 326V519',ink,4)
+      case 'home':return girl(496)+place(jar,228,632,1.03)+place(king,594,501,.44)+thread('M625 336V522',ink,5)+path('M438 392Q466 295 587 280Q709 295 744 392 Q710 364 670 392 Q631 364 587 392 Q544 364 508 392 Q477 364 438 392',pink,ink,4)+thread('M508 387Q523 293 587 280Q648 292 670 387M587 280V387',paper,3)+orb(587,273,8,pink)
     }
   }
   return '<g clip-path="url(#folioArch)">'+decor()+'</g>'
@@ -141,7 +142,7 @@ function illustration(scene) {
   const sunken = scene === 'taken' || scene === 'door'
   let foreground = ''
   if (scene === 'play') {
-    foreground = place(child(),300,633,1.12,true) + place(bird,326,538,.39,true) + place(child(true),587,633,1.2,true) + place(`<g class="fb-gulal">${dust}</g>`,451,411,.87)
+    foreground = place(child(),300,633,1.12,true) + place(child(true),587,633,1.2,true) + place(`<g class="fb-gulal">${dust}</g>`,451,411,.87)
   } else if (scene === 'taken') {
     foreground = `<g clip-path="url(#folioArch)">
     <path fill="${ink}" class="fb-hand" d="M794 75Q660 173 578 312Q517 338 497 389Q491 406 505 395L535 372Q483 440 502 450Q513 456 538 410Q507 471 529 474Q558 429 565 423Q551 469 568 465Q582 442 602 410Q603 399 621 382Q622 406 640 420Q655 424 650 402L655 362Q654 342 641 324L801 229Z"/>
@@ -156,7 +157,8 @@ function illustration(scene) {
       ${place(bird,386,366,4.33)}</g>`
   } else if (scene === 'door') {
     foreground = `<path d="M434 633V427Q423 382 471 378Q490 341 536 316Q582 341 601 378Q649 382 638 427V633Z" fill="${ink}" stroke="${paper}" stroke-width="4"/>
-    ${place(palm,557,470,1.05)}${place(child(false,true),325,633,1.16)}`
+    <g class="fb-light">${place(palm,557,470,1.05)}${place(dust,536,485,.56)}</g>
+    <g class="fb-enter">${place(child(false,true),325,633,1.16)}</g>`
   } else if(scene!=='found'){
     foreground=vignette(scene,dust)
   } else {
@@ -205,14 +207,14 @@ function wordPuzzle(book, onDone, signal, controls) {
     root.classList.add('fb-solved')
     word.disabled = true
     word.setAttribute('aria-hidden', 'true')
-    book.querySelector('.fb-hint').textContent = 'From the other courtyard, I heard my sister ring a bell.'
+    book.querySelector('.fb-hint').textContent = 'My sister had tied flowers to the bells. I had to light only those bells.'
     book.querySelector('.fb-answer').hidden = false
     book.querySelector('.fb-turn').focus({preventScroll:true})
   }
   book.querySelector('.fb-turn').onclick = onDone
   word.onclick = () => { target=true; held.clear() }
   const key = (event) => {
-    const k=['left','right','jump'].map((a,i)=>controls.matches(a,event.code)?['ArrowLeft','ArrowRight','Space'][i]:'').find(Boolean)||event.code
+    const k=['left','right','jump'].map((a,i)=>controls.matches(a,event.code)?['ArrowLeft','ArrowRight','Space'][i]:'').find(Boolean)||(['Escape','Enter'].includes(event.code)?event.code:'')
     if (k==='Escape' && event.type==='keydown' && !event.repeat) { event.preventDefault(); onDone(); return }
     if (solved) {
       if (event.type==='keydown' && ['Space','Enter','ArrowRight'].includes(k)) {
@@ -221,13 +223,13 @@ function wordPuzzle(book, onDone, signal, controls) {
       }
       return
     }
-    if (!['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','KeyW'].includes(k)) return
+    if (!['Space','Enter','ArrowLeft','ArrowRight'].includes(k)) return
     event.preventDefault()
     if (event.type==='keyup') { held.delete(k); return }
     if(event.repeat) return
     if(k==='Enter') { target=true; return }
     if(!target) {
-      if (['Space','ArrowUp','KeyW'].includes(k)) jump()
+      if (k==='Space') jump()
       else held.add(k)
     }
   }
@@ -271,14 +273,65 @@ export function showBook(kind, onDone, controls) {
   book.hidden=false
   closeBook = () => {
     controller.abort()
+    book.style.removeProperty('opacity');book.style.removeProperty('--opening')
     book.replaceChildren()
     book.classList.remove('folio-open')
     closeBook = undefined
   }
-  const finish = () => {
+  const finish = (cinematic=false) => {
     if(signal.aborted) return
-    closeBook()
-    onDone()
+    // Keep the actual page in front while the first playable frame loads.
+    const sheet=book.querySelector('.binding')
+    const push=cinematic===true&&sheet&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+    if(!push){closeBook();onDone();return}
+    controller.abort()
+    const art=sheet.querySelector('.fb-sheet>.fb-art .fb-scene')
+    const rect=art.getBoundingClientRect()
+    const intro=kind==='intro'
+    const focusX=rect.left+rect.width*(intro?.625:.5)
+    const focusY=rect.top+rect.height*(intro?.655:.54)
+    const distance=Math.max(innerWidth/rect.width,innerHeight/rect.height)
+    const camera=document.createElement('div')
+    camera.className='folio-camera'
+    book.prepend(camera);camera.append(sheet)
+    sheet.querySelector('.leaf')?.remove()
+    book.classList.add('entering')
+    const duration=intro?2120:1380
+    camera.style.transformOrigin=focusX+'px '+focusY+'px'
+    const frame=(z,f)=>'translate('+((innerWidth/2-focusX)*f)+'px,'+((innerHeight/2-focusY)*f)+'px) scale('+z+')'
+    const finishEntry=onDone(duration)
+    if(!finishEntry){closeBook();book.classList.remove('entering');return}
+    const start=performance.now()
+    audio.play('page')
+    const cancel=new AbortController()
+    const leave=()=>{
+      if(cancel.signal.aborted)return
+      cancel.abort()
+      book.classList.remove('entering')
+      closeBook()
+      finishEntry()
+    }
+    window.addEventListener('keydown',e=>{
+      if(['Escape','Enter','Space'].includes(e.code)){
+        e.preventDefault()
+        if(!e.repeat)leave()
+      }
+    },{signal:cancel.signal,capture:true})
+    book.addEventListener('pointerdown',leave,{signal:cancel.signal})
+    function travel(now){
+      if(cancel.signal.aborted)return
+      const u=Math.min(1,Math.max(0,(now-start)/duration))
+      const ease=x=>x*x*(3-2*x)
+      const approach=ease(Math.min(1,u/.65))
+      const through=ease(Math.max(0,(u-.44)/.56))
+      camera.style.transform=frame(1+(distance-1)*approach+distance*through*(intro?2.3:.8),approach)
+      const reveal=ease(Math.max(0,(u-.53)/.47))
+      book.style.setProperty('--opening',reveal*82+'vmax')
+      book.style.opacity=String(Math.min(1,(1-u)*6))
+      if(u<1)requestAnimationFrame(travel)
+      else leave()
+    }
+    requestAnimationFrame(travel)
   }
   if (kind==='page') {
     wordPuzzle(book,finish,signal,controls)
@@ -294,10 +347,11 @@ export function showBook(kind, onDone, controls) {
     const last=book.querySelector('.fb-sheet')
     const leaf=last?.querySelector(direction>0?'.fb-art':'.fb-copy')?.outerHTML
     book.innerHTML=`<div class="binding ${direction?'':'opening'}">
-      <section class="fb-sheet">
+      <section class="fb-sheet" data-scene="${scene}">
         <div class="fb-copy" aria-live="polite">${smallText(headings[kind])}
         <h2>${title}</h2><p>${body}</p>${turn(action)}</div>
         <div class="fb-art">${illustration(scene)}</div>
+        ${kind==='intro'&&!direction?'<div class="fb-cover" aria-hidden="true"><svg viewBox="-70 -58 140 116">'+bird+'</svg><strong>Gulaal</strong></div>':''}
         ${leaf?'<div aria-hidden="true" inert class="leaf '+(direction<0?'prev':'')+'">'+leaf+'</div>':''}
       </section>
       </div>
@@ -316,7 +370,7 @@ export function showBook(kind, onDone, controls) {
   }
   function advance(d){
     if(signal.aborted||index+d<0)return
-    if(index+d>=pages.length){finish();return}
+    if(index+d>=pages.length){finish(!end);return}
     index+=d
     lastTurn=performance.now()
     audio.play('page')

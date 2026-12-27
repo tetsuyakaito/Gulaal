@@ -111,3 +111,29 @@
  #book button.fb-skip{top:0;padding:.45em}
 }
 @media(prefers-reduced-motion:reduce){#book .binding.opening{animation:none}#book .leaf{display:none}}
+
+/* Shadow theatre, framed within the printed page. */
+@media (prefers-reduced-motion:no-preference){
+  #book .fb-sheet>.fb-art{overflow:hidden}
+  #book [data-scene="hide"]>.fb-art .fb-scene{transform-origin:35% 75%;animation:folio-close 6s ease-out both}
+  #book [data-scene="taken"]>.fb-art .fb-scene{transform-origin:67% 54%;animation:folio-close 3s ease-out both}
+  #book [data-scene="mask"]>.fb-art .fb-scene{animation:folio-close 5s ease-out both}
+  #book .fb-enter{animation:through-wall 3.6s .55s ease-in-out both;transform-origin:325px 633px}
+  #book .fb-light{animation:door-glow 2s ease-in-out infinite}
+  @keyframes folio-close{from{transform:scale(.98)}to{transform:scale(1.12)}}
+  @keyframes through-wall{0%,25%{transform:none}55%{transform:translate(108px,-12px) scale(.94)}85%,100%{transform:translate(210px,-4px) scale(.76);opacity:0}}
+  @keyframes door-glow{50%{filter:drop-shadow(0 0 19px #ff2673)}}
+}
+
+/* Cloth front board on the right-hand hinge, lit by the same pool as the pages. */
+#book .fb-cover{position:absolute;right:0;inset-block:0;width:50%;display:grid;place-content:center;justify-items:center;gap:2vh;background:linear-gradient(90deg,#160e14,#51222d 4%,#29121b 6%,#441b27 15%,#28121d),#301320;border:4px double #aa834b;outline:1px solid #ce995c;outline-offset:-1.6vw;color:#ffe3a4;transform-origin:left;backface-visibility:hidden;pointer-events:none;animation:uncover 1.7s cubic-bezier(.55,0,.24,1) both}
+#book .fb-cover svg{width:min(16vw,27vh)}
+#book .fb-cover strong{font:500 min(4vw,7vh) Cinzel,serif;letter-spacing:.16em}
+@keyframes uncover{0%,20%{transform:rotateY(0)}99%{transform:rotateY(-177deg)}100%{visibility:hidden;transform:rotateY(-180deg)}}
+#book .folio-camera{position:absolute;inset:0;display:grid;place-items:center;perspective:175vh}
+#book.entering{overflow:hidden;mask-image:radial-gradient(circle at center,transparent calc(var(--opening,0px) - 8vmax),black var(--opening,0px))}
+#book.entering :is(.fb-foot,.fb-skip,.fb-cover){display:none}
+#book.entering .binding{animation:none}
+#stage.arriving :is(#hud,#boss,#hint,#touch,#practice){visibility:hidden}
+#stage.arriving #world{filter:sepia(.2)}
+@media(prefers-reduced-motion:reduce),(max-aspect-ratio:11/10){#book .fb-cover{display:none}}

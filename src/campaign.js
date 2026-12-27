@@ -1,3 +1,4 @@
+import {waveHint} from './keeper.js'
 // Stable save ids are independent from chapter and room order.
 export const chapters=[
   {name:'A third shadow',rooms:[0,1,2,8]},
@@ -16,39 +17,72 @@ export function roomLabel(index){
   return roman(c+1)+' · '+(chapters[c].rooms.indexOf(index)+1)
 }
 export function clue(g){
+  if(g.index===4&&!g.enemies[0].hp)return 'Shift the umbrella over the Keeper. Walk next to him and use Strike to paint it.'
   if(g.r.help)return g.r.help(g)
   return ({
     0:'Turn on the ground. Jump from the edge and hold Jump until you land on the pink stone.',
     1:'Land on the pink stone first. Turn while standing on it to travel with it.',
-    2:'Stand on each pink stone, then Turn to bring it under a bell. Jump and strike near the top.',
+    2:'Match the glowing bells to the flowers.',
     3:'Turn on each handprint. For the last gap, dash near the top of a running jump.',
-    4:'When his eyes fade, change your view. Strike twice, then dash past his charge.',
+    4:'Shift to break the blue shield. Dash through his charge, then turn around and strike twice.',
     5:'Stand to the left of the pot. Ride the shelf to the far bank, then strike to the right.'
   })[g.index]||g.r.hint
 }
 export function lesson(g,button){
   const {p,index,view,r}=g
   const b=button
+  if(index===4&&g.enemies[0].hp&&view!==g.enemies[0].phase&&g.target===view)
+    return b('turn')+'   Break his blue shield'
+  if(index===4&&g.enemies[0].wave){
+    const cue=waveHint(g,b)
+    if(cue)return cue
+    if(g.enemies[0].recover)return b('attack')+'   His guard is down!'
+  }
   if(g.tipTime>0)return g.tip
   if(index===0){
-    if(!g.moved)return b('left')+'  '+b('right')+'   Walk to the edge'
+    if(!g.moved&&!g.turned)return b('left')+'  '+b('right')+'   Walk to the edge'
     if(!g.turned&&p.x<1.8)return b('right')+'   Follow her pink handprint'
-    if(!view&&p.x<12)return b('turn')+'   Turn the mask to bring the bridge across'
-    if(p.x<6)return 'Hold '+b('jump')+' to jump from the edge'
-    if(p.x<13)return 'Jump across to the glowing arch'
+    if(!view&&p.x<12)return b('turn')+'   Turn the mask to move the pink platform'
+    if(p.x<6)return 'Run right and hold '+b('jump')+' to jump from the edge'
+    if(p.x<13)return 'Jump again. Press '+b('dash')+' in the air to dash to the arch.'
     return ''
   }
   if(index===1){
-    if(p.x<5&&!g.turned)return 'Jump onto the handprint before turning.'
+    if(p.x<5)return view?b('turn')+'   Bring the pink stone back first':'Run right and hold '+b('jump')+' to land on the pink stone.'
     if(p.on===1&&!view)return b('turn')+'   Turn while standing on the pink stone'
+    if(p.on===2&&!view&&p.x>18)return b('turn')+'   Move the high platform towards the gap'
     if(g.enemies[0].hp>0)return b('attack')+'   Strike twice to break a kite'
     if(p.x>26&&p.x<33)return 'Jump, then press '+b('dash')+' to dash in the air.'
   }
-  if(index===2&&g.bells.includes(false))return 'Jump and strike each bell with '+b('attack')+'.'
+  if(index===2){
+    const c=g.chime
+    if(c.round===3){
+      if(p.x<29&&view)return b('turn')+'   Bring the bridge back to this side'
+      if(p.on===3&&!view)return b('turn')+'   Ride the bridge to the right'
+      return g.enemies[0].hp?'Watch the kite. Dash past its counterattack.':''
+    }
+    if(p.on===1)return view?'Jump right to the bells.':b('turn')+'   Ride the pink stone right'
+    if(p.x<11)return view?b('turn')+'   Bring the pink stone back':'Jump onto the pink stone.'
+    if(c.wait>0)return 'She answered!'
+    const dir=view?'right':'left'
+    const reach=c.round===1||c.round===2&&view?'two spots ':'one spot '
+    return 'Light only the bells with flowers.\n'+b('attack')+' switches the marked pair · '+b('turn')+' changes direction · Echo '+reach+dir+(c.round===2&&view?' (wraps around)':'')
+  }
+  const threat=g.enemies.find(e=>!e.boss&&e.hp>0&&Math.abs(p.x-e.x)<5&&(e.wind||e.recover))
+  if(threat?.style==='diver'||threat?.style==='hunter'){
+    if(threat.recover)return b('attack')+'   Strike while it rests!'
+    return threat.style==='diver'?b('dash')+'   Dash under the diving kite!':b('jump')+'   Jump over the red hunter!'
+  }
   if(index===3&&g.time<10)return b('dash')+'   Dash in the air.   '+b('down')+' + '+b('attack')+'   Dive onto a kite to rebound.'
   if(index===4){
-    if(!g.enemies[0].hp)return '“Over here! I’m still counting.”'
-    if(g.view!==g.enemies[0].phase)return b('turn')+'   Turn the mask to reach the Keeper.'
+    if(g.rescued)return g.rescued<1?'The last pinch of pink.':'“Let it rain,” he said.'
+    if(!g.enemies[0].hp){
+      if(view)return b('turn')+'   Move the umbrella over the Keeper.'
+      if(Math.abs(p.x-13)>3.2)return 'Go to the Keeper. You still have a little gulaal.'
+      return b('attack')+'   Paint his umbrella with your last colour.'
+    }
+    if(g.enemies[0].wind||g.enemies[0].strike)return b('dash')+'   Dash past his charge!'
+    return b('attack')+'   Strike twice. Watch for the blue shield.'
   }
   if(index===5&&!g.puzzle?.solved)return 'Knock the pink pot into the brass lotus.   '+b('turn')+' Turn    '+b('attack')+' Strike'
   if(r.solved?.(g))return ''

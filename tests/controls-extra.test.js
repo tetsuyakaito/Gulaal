@@ -34,3 +34,27 @@ test('Valid persisted bindings survive a reload', t => {
   const controls = bindings(storage)
   assert.deepEqual(controls.map, saved)
 })
+
+test('Arrow layout retires legacy shortcuts and preserves deliberate remapping',t=>{
+  useControlsDocument(t)
+  const saved={...defaults,jump:'Space',left:'KeyV'}
+  const store={read:k=>k==='bindings'?JSON.stringify(saved):null}
+  const keys=bindings(store)
+  assert.equal(keys.map.left,'KeyV')
+  assert.ok(keys.matches('jump','ArrowUp'))
+  for(const code of ['KeyJ','KeyA','KeyS','KeyD','KeyW','KeyE','KeyK','KeyQ','ShiftLeft','ShiftRight','Space']){
+    for(const action of Object.keys(defaults)){
+      assert.equal(keys.pressed(new Set([code]),action),false)
+      assert.equal(keys.matches(action,code),false)
+    }
+  }
+  assert.equal(bindings({read:k=>k==='arrowLayout'?'1':store.read(k)}).map.jump,'Space')
+})
+
+test('Previous ASD defaults migrate while deliberate bindings keep priority',t=>{
+  useControlsDocument(t)
+  const old={...defaults,attack:'KeyA',turn:'KeyS',dash:'KeyD'}
+  const load=map=>bindings({read:k=>k==='bindings'?JSON.stringify(map):null}).map
+  assert.deepEqual(load(old),defaults)
+  assert.deepEqual(load({...old,left:'KeyZ',dash:'KeyP'}),{...defaults,left:'KeyZ',attack:'KeyA',dash:'KeyP'})
+})
