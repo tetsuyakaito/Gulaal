@@ -1,0 +1,27 @@
+import { chromium } from 'playwright'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1280,height:720},offline:true})
+const errors=[]
+page.on('pageerror',err=>errors.push(err.message))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,220))})
+page.on('request',r=>{if(!r.url().startsWith('data:')&&!r.url().endsWith('Gulaal.html'))errors.push(r.url().slice(0,80))})
+try{
+  await page.goto(pathToFileURL(resolve('release/Gulaal.html')).href)
+  await page.evaluate(()=>document.fonts.ready)
+  await page.keyboard.press('Enter')
+  await page.locator('#book .fb-turn').waitFor({timeout:4000})
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(()=>document.querySelector('#world').width>640,null,{timeout:4000})
+  await page.keyboard.press('e')
+  await page.waitForTimeout(1000)
+  assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#sky')).backgroundImage.includes('data:image/webp')))
+  assert.ok((await page.locator('#hint').textContent()).includes('jump'))
+  console.log('Local HTML loaded offline, opened prologue, turned mask and loaded bundled art.')
+}finally{
+  await browser.close()
+  assert.deepEqual(errors,[])
+}

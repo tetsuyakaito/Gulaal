@@ -1,0 +1,66 @@
+#book:not(.folio-open){display:none}
+#book.folio-open{
+  display:flex;position:fixed;inset:0;z-index:100;overflow:auto;
+  background:#090809;color:#f2ead8;align-items:safe center;justify-content:center;
+  font:500 1rem/1.32 'Cormorant Garamond', Georgia, serif;text-align:center;
+  pointer-events:auto;isolation:isolate;
+}
+#book button{
+  color:inherit;font:inherit;background:none;border:none;cursor:pointer;padding:0;
+  transition:color .25s;
+}
+#book button:focus-visible {outline:1px solid currentColor;outline-offset:6px}
+#book button:hover,#book button:focus-visible{color:#fc7898}
+#book .fb-sheet{
+  display:grid;align-items:center;width:min(100%,195vh);padding:0 2vw 0 4vw;
+  box-sizing:border-box;grid-template-columns:45fr 55fr;animation:fb-appear .55s both;
+}
+#book .fb-label, #book button.fb-turn, #book button.fb-skip{
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:clamp(12px,min(1.16vw,2.25vh),23px);line-height:1.3;text-transform:uppercase;
+  letter-spacing:.22em;font-weight:600;
+}
+#book .fb-label{color:#c6b799}
+#book h2{margin:3.3vh 0 4.3vh;letter-spacing:-.055em;font:italic 600 clamp(36px,min(6.3vw,11.4vh),154px)/1 'Cormorant Garamond',Georgia,serif}
+#book p{font-family:inherit;font-size:clamp(17px,min(2.1vw,4.1vh),47px);font-weight:500;text-wrap:balance;line-height:1.35;margin:0 auto;max-width:22em}
+#book button.fb-turn{display:inline-flex;align-items:center;gap:1.25em;margin-top:7vh;padding:1em 0}
+#book .fb-turn svg{width:3em;transition:transform .3s}
+#book .fb-turn:hover svg{transform:translateX(.45em)}
+#book button.fb-skip{position:fixed;right:2vw;top:2vh;color:#afa48e;font-size:clamp(11px,1vw,20px);padding:1em;letter-spacing:.12em}
+#book .fb-scene {width:100%;max-height:88vh;overflow:visible}
+#book .fb-gulal{animation:fb-puff 3s ease-in-out infinite alternate}
+#book .fb-taken{animation:fb-vanish 2.7s ease-in-out both;transform-origin:565px 406px}
+#book .fb-hand{animation:fb-reach 2.7s ease-in-out both}
+#book .fb-puzzle{position:relative;width:100%;padding:6vh 0;animation:fb-appear .5s both}
+#book .fb-line{position:relative;margin:3vh auto 0;width:min(86vw,145vh)}
+#book .fb-parapet{display:flex;justify-content:space-between;overflow:hidden}
+#book .fb-parapet svg{width:26%;transition:transform .9s ease-in-out}
+#book .fb-parapet svg+svg{transform:scaleX(-1)}
+#book .fb-words{position:relative;display:inline-block;white-space:nowrap;font-weight:600;font-style:italic;font-size:min(6vw,10vh);line-height:1.2;letter-spacing:-.025em}
+#book button.fb-never {color:#fc7898;font-style:inherit;letter-spacing:inherit;transition:opacity .45s,transform .6s}
+#book .fb-player{width:10%;position:absolute;transform-origin:60% 100%;filter:drop-shadow(0 0 1px #fff5db) drop-shadow(0 0 3px #ecddbb7a);pointer-events:none;overflow:visible}
+#book .fb-hint{margin-top:5vh;font-size:clamp(15px,min(1.6vw,3vh),32px);color:#cbbfa4;max-width:90vw}
+#book .fb-hint em{color:#fc7898}
+#book .fb-words span{display:inline-block;transition:transform .9s .25s}
+#book .fb-answer[hidden]{display:block;visibility:hidden}
+#book .fb-answer .fb-turn{margin:1vh 0 0}
+#book .fb-solved .fb-never{opacity:0;transform:translateY(.55em) scale(.5)}
+#book .fb-solved .fb-player{opacity:0;transition:opacity .8s}
+#book .fb-solved .fb-words span:first-child{transform:translateX(var(--fb-shift))}
+#book .fb-solved .fb-words span:last-of-type{transform:translateX(calc(-1 * var(--fb-shift)))}
+#book .fb-solved .fb-parapet svg:first-child{transform:translateX(92.5%)}
+#book .fb-solved .fb-parapet svg+svg{transform:translateX(-92.5%) scaleX(-1)}
+@keyframes fb-appear{from{opacity:0;transform:translateY(5px)}}
+@keyframes fb-puff{from{transform:scale(.73)}to{transform:scale(1.1) rotate(-7deg)}}
+@keyframes fb-vanish{0%,24%{opacity:1}90%,100%{transform:translate(96px,-115px) scale(.68);opacity:0}}
+@keyframes fb-reach{0%{transform:translate(74px,-90px)}25%{transform:none}100%{transform:translate(96px,-115px)}}
+@media(max-aspect-ratio:1/1){
+  #book .fb-sheet{display:flex;flex-direction:column-reverse;padding:6vh 5vw 2vh}
+  #book .fb-scene{height:min(46vh,75vw)}
+  #book h2{font-size:clamp(35px,11vw,74px);margin:1.5vh 0 2vh}
+  #book p{font-size:clamp(18px,4.6vw,28px)}
+  #book button.fb-turn{margin-top:3vh}
+}
+@media(prefers-reduced-motion:reduce){
+  #book.folio-open * {animation:none;transition:none}
+}
