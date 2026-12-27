@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#080707">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cpath d='M25 1Q0 25 25 48Q50 25 25 1' fill='%23f93873'/%3E%3C/svg%3E">
 <link rel="preload" href="./art/cover.webp" as="image">
-  <script type="module" crossorigin src="./assets/index-BPjzwdRh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DE-dq36N.css">
+  <script type="module" crossorigin src="./assets/index-a_hHtP-R.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CIuHLGd0.css">
 </head>
 <body>
 <div id="stage" hidden>
@@ -33,6 +33,7 @@
     <div class="actions">
       <button id="resume" class="ink" hidden>Continue</button>
       <button id="start" class="ink">Begin the tale</button>
+      <button id="chapters" class="sub" hidden>Chapters</button>
       <button id="controls" class="sub">How to play</button>
     </div>
   </div>
@@ -40,23 +41,21 @@
 <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" hidden>
   <div class="rosette" aria-hidden="true"></div>
   <h2 id="heading"></h2>
-  <div id="guide">
-    <div><span>Move</span><kbd>A / D &nbsp; or &nbsp; ← / →</kbd></div>
-    <div><span>Jump · hold for height</span><kbd>Space</kbd></div>
-    <div><span>Turn the mask on a ledge</span><kbd>E</kbd></div>
-    <div><span>Dash</span><kbd>Shift</kbd></div>
-    <div><span>Slash</span><kbd>J</kbd></div>
-    <div><span>Rebound on an enemy</span><kbd>↓ + J</kbd></div>
-    <div><span>Return to safety</span><kbd>R</kbd></div>
-    <div><span>Pause</span><kbd>Esc</kbd></div>
-  </div>
+  <div id="guide"></div>
+  <div class="bindingHelp">Select a key to change it. <button id="resetKeys">Restore defaults</button></div>
   <div class="actions">
     <button id="back" class="ink">Back</button>
+    <button id="indexBtn" class="sub">Chapters</button>
     <button id="retry" class="sub">Restart room</button>
     <button id="home" class="sub">Title screen</button>
   </div>
 </div>
+<div id="contents" role="dialog" aria-modal="true" aria-label="Chapters" hidden>
+  <h2>Chapters</h2><div id="routes"></div>
+  <button class="sub" id="closeRoutes">Back</button>
+</div>
 <nav aria-label="Game options">
+  <button id="clue" hidden aria-label="Ask for a clue"><span>?</span></button>
   <button id="sound" aria-label="Mute audio" title="Sound (M)"><svg viewBox="0 0 32 32"><path d="M4 12h5l7-7v22l-7-7H4z"/><path id="waves" d="M20 11q5 5 0 10m4-14q9 9 0 18"/><path id="muted" d="m21 12 8 8m0-8-8 8"/></svg></button>
   <button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 32 32"><path d="M5 12V5h7m8 0h7v7m0 8v7h-7m-8 0H5v-7"/></svg></button>
   <button id="pause" hidden aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 32 32"><path stroke-width="3" d="M11 6v20M21 6v20"/></svg></button>
