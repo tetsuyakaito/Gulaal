@@ -207,7 +207,7 @@ function wordPuzzle(book, onDone, signal, controls) {
     root.classList.add('fb-solved')
     word.disabled = true
     word.setAttribute('aria-hidden', 'true')
-    book.querySelector('.fb-hint').textContent = 'My sister had tied flowers to the bells. I had to light only those bells.'
+    book.querySelector('.fb-hint').textContent = 'Two bells rang across the gap. My sister was calling. I had to ring them back in the same order.'
     book.querySelector('.fb-answer').hidden = false
     book.querySelector('.fb-turn').focus({preventScroll:true})
   }

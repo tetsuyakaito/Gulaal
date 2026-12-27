@@ -14,7 +14,6 @@ const flowers = (x, y, width, life = 1.2, shift = 0) => ({
 
 function before(g, dt) {
   const {p} = g
-  g.stepStartY = p.y
   for (const m of g.steps) {
     const s = g.r.slabs[m.i]
     const riding = p.ground && p.on === m.i
@@ -46,24 +45,7 @@ function before(g, dt) {
       if (a === 0) p.x += position - s[a]
       else p.y += position - s[a]
     }
-    m.previous = s[a]
     s[a] = position
-  }
-}
-
-// The global one-way collision test uses the new top for both ends of
-// the frame. Catch a descending foot crossed by a rising lift between ticks.
-function catchLift(g) {
-  const {p} = g
-  if (p.ground || p.vy > 0) return
-  for (const m of g.steps) {
-    const s = g.r.slabs[m.i]
-    if (m.axis !== 1 || m.previous >= s[1] || g.stepStartY < m.previous ||
-        p.y > s[1] || Math.abs(p.x - s[0]) > s[2] / 2 + .1) continue
-    Object.assign(p, {ground: true, on: m.i, y: s[1], vy: 0, coyote: .105})
-    if (!p.dash) p.airDash = true
-    g.events.push({type: 'land', x: p.x, y: p.y})
-    return
   }
 }
 
@@ -89,7 +71,7 @@ function crossing({slabs, tick, ...room}) {
     start: 0, enemies: [], ...room, slabs: stones,
     init(g) { g.steps = mechanisms.map(m => ({...m, time: 0})) },
     before, createView,
-    tick(g, dt) { catchLift(g); tick?.(g, dt) }
+    tick
   }
 }
 
@@ -133,7 +115,7 @@ export const stepRooms = [
     ],
     help(g) {
       const x = g.p.x
-      if (x > 105) return 'Strike the kite twice to free the arch.'
+      if (x > 105) return 'Defeat the kite to free the arch.'
       if ((x > 33 && x < 52) || (x > 81 && x < 101))
         return 'Turn to bring the handprint close. Land on it, then Turn again before jumping.'
       return 'Hold Jump for height. Leap again before the last flower drops. Lost ledges grow back.'

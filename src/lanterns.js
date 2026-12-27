@@ -100,7 +100,7 @@ function room(config) {
 export const lanternRooms = [
   room({
     name: 'The Marigold Thread', art: 'well', door: 34,
-    slabs: [[6,0,22], [21,1.4,4,6], [33,0,9]],
+    slabs: [[6,0,22], [21,1.4,4,5.2], [33,0,9]],
     lamps: [[0,-4.7], [0,-.2], [0,4.3], [0,8.8]],
     initial: 0b0101, links: ['111', '111'],
     hint: 'Light every lantern. Strike one to switch it and its linked neighbours.'

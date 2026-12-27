@@ -1,161 +1,28 @@
 import * as T from 'three'
-
-const limit = (x, lo, hi) => Math.min(hi, Math.max(x, lo))
-const ease = f => f * f * (3 - 2*f)
-const fraction = d => 1 - d.clock / d.span
-const featherY = u => 6.4 - 6.7*u
-const airborne = d => d.kind === 'bird' || d.kind === 'pair' && d.phase === 1
-const event = (g, type, x, y) => g.events.push({type, x, y})
-function enter(d, mode, duration) {
-  d.mode = mode
-  d.clock = d.span = duration
-  d.from = d.x
+import {ready,tickDuel} from './combat.js'
+import {buckler} from './guard.js'
+const ease=f=>f*f*(3-2*f)
+const fraction=d=>1-d.clock/d.span
+const featherY=u=>6.4-6.7*u
+function objective(g){
+  const d=g.duel
+  if(d.mode==='waiting')return 'Approach the guardian'
+  return d.hp ? (d.guarding?'Shield '+d.guard+'/3':'Open')+'  ·  '+d.hp+'/'+d.life : ''
 }
-
-// Attacks are locked to world positions at the warning chime. Only the
-// approach tracks the child. A turn freezes the attack in the other plane.
-function approach(g) {
-  const {duel:d, p} = g
-  enter(d, 'stalk', .92)
-  d.dir = p.x < d.x ? -1 : 1
-  d.to = limit(p.x - d.dir*(airborne(d) ? 2.8 : 5.6), 1, 13.4)
-  d.fromY = d.y
-  d.again = !airborne(d) && d.hp <= g.r.life/2
-  d.hits = 0
-  d.lanes = []
+function help(g){
+  if(!g.duel.hp)return 'Ride the painted ledges to the arch.'
+  return 'Jump or dash past the shield, turn around and strike. A downward strike also gets past it.'
 }
-
-function warn(g) {
-  const {duel:d, p} = g
-  d.dir = p.x < d.x ? -1 : 1
-  if (airborne(d)) {
-    enter(d, 'warn', 1.12)
-    const count = d.hp <= g.r.life/2 ? 2 : 1
-    d.lanes = []
-    for (let i=-count; i<=count; i++) d.lanes.push(p.x + 3.55*i)
-  } else {
-    enter(d, 'warn', d.hp <= g.r.life/2 ? .82 : 1)
-    d.to = limit(p.x + d.dir*1.75, -.8, 14.4)
-  }
-  event(g, 'warn', d.x, d.y)
-}
-
-function wound(g) {
-  const {duel:d, p, r} = g
-  if (d.cool || p.attack <= .055 || g.hits.has(d)) return
-  const dx = d.x - p.x, dy = d.y - p.y - .83
-  const reach = p.dive ? Math.abs(dx) < 1.2 && dy < .3 && dy > -2.35
-    : Math.abs(dx) < 2.42 && dx*p.face > -.75 && Math.abs(dy)<1.38
-  if (!reach) return
-  g.hits.add(d)
-  if (p.dive) { p.vy=11; p.airDash=true; p.dive=false }
-  d.cool=.38
-  g.freeze=.048
-  d.hp--
-  d.hits++
-  event(g, d.hp ? 'hit' : 'burst', d.x, d.y)
-  if (!d.hp) {
-    event(g, 'open', r.door, r.exitY+1)
-    g.tip = g.view ? 'Turn to bring the first painted ledge closer.' : 'The way is clear. Follow the pink handprints.'
-    g.tipTime = 3
-  } else if (d.hp % (d.kind === 'tusker' ? 4 : 2) === 0) {
-    d.phase = 1 - d.phase
-    if (d.kind === 'pair') {
-      const resting = d.resting
-      d.resting = {x:d.x, y:d.y}
-      d.x = resting.x
-      d.y = resting.y
-    }
-    enter(d, 'veil', .55)
-    g.tip = d.kind === 'pair' ? 'Turn to follow the other puppet.' : 'Turn to follow the fading mask.'
-    g.tipTime = 2.8
-  } else if (d.hits === 2) approach(g)
-}
-
-function tick(g, dt) {
-  const {duel:d, p} = g
-  if (!d.hp) return
-  d.cool = Math.max(0, d.cool - dt)
-  if (g.view !== d.phase) return
-  if (d.mode === 'waiting') {
-    if (p.x > 1.4) approach(g)
-    return
-  }
-  d.clock = Math.max(0, d.clock - dt)
-  const u = fraction(d), high = airborne(d)
-  switch (d.mode) {
-    case 'veil':
-      if (!d.clock) approach(g)
-      break
-    case 'stalk':
-      d.x = d.from + ease(u)*(d.to - d.from)
-      d.y = d.fromY + ease(u)*((high ? 3.62 : 1.24) - d.fromY)
-      if (!d.clock) warn(g)
-      break
-    case 'warn':
-      if (!d.clock) {
-        enter(d, 'strike', high ? .46 : .55)
-        event(g, 'lunge', d.x, d.y)
-      }
-      break
-    case 'strike':
-      if (high) {
-        d.y = 3.62 - .67*ease(u)
-        const quillY = featherY(u)
-        for (const x of d.lanes) {
-          if (Math.abs(p.x-x)<.68 && Math.abs(p.y+.8-quillY)<1.25) g.damage(p.x<x ? -1 : 1)
-        }
-      } else {
-        d.x = d.from + u*(d.to-d.from)
-        // The tusks skim the floor. A full jump clears them.
-        if (Math.abs(p.x-d.x)<1.04 && p.y<1.38) g.damage(d.dir)
-      }
-      if (p.dead || d.clock) break
-      if (d.again) { d.again=false; warn(g); break }
-      enter(d, 'exposed', high ? 2.35 : 1.84)
-      d.y = high ? 2.95 : 1.22
-      event(g, 'bell', d.x,d.y)
-      break
-    case 'exposed':
-      wound(g)
-      if (d.hp && !d.clock) approach(g)
-      break
-  }
-}
-
-function objective(g) {
-  const d = g.duel
-  let action = 'Watch the mask'
-  if (d.phase !== Math.round(g.view)) action = 'Turn to follow'
-  else if (d.mode === 'exposed') action = airborne(d) ? 'Jump and strike' : 'Strike the jewel'
-  else if (d.mode === 'warn' || d.mode === 'strike') action = airborne(d) ? 'Dodge the feathers' : d.again ? 'Two charges' : 'Jump the charge'
-  return action + '  ·  ' + d.hp + '/' + g.r.life
-}
-
-function help(g) {
-  const {duel:d} = g
-  if (!d.hp) return g.view && g.p.x < 16 && d.kind !== 'bird'
-    ? 'Turn to bring the first painted ledge closer.'
-    : 'Ride the painted ledges to the arch.'
-  if (d.phase !== g.target) return 'The pale mask cannot hurt you. Turn to make it solid again.'
-  if (d.mode === 'exposed') return airborne(d)
-    ? 'Jump beside the shining heart and strike in midair.'
-    : 'Run close and strike twice before the jewel closes.'
-  if (airborne(d)) return 'Stand between the red marks. Jump and strike when the heart shines.'
-  return d.hp <= g.r.life/2
-    ? 'Jump twice, once for each charge. Wait for the glowing jewel.'
-    : 'Jump as the red path fills. Strike the glowing jewel after the charge.'
-}
-
 function arena(config) {
   return {
     ...config, start:0, enemies:[],
     init(g) {
       g.duel = {kind:config.kind, hp:config.life, x:10, y:config.kind==='bird'?3.6:1.24,
         dir:-1, phase:0, cool:0, lanes:[], mode:'waiting', clock:1, span:1}
+      ready(g.duel,config.kind)
       if (config.kind === 'pair') g.duel.resting={x:6,y:3.7}
     },
-    tick, objective, help, solved:g=>g.duel.hp===0, createView
+    tick:tickDuel, objective, help, solved:g=>g.duel.hp===0, createView
   }
 }
 
@@ -163,18 +30,18 @@ export const duelRooms = [
   arena({
     kind:'tusker', name:'The Brass Tusker', art:'sun', life:8, door:34, exitY:0,
     slabs:[[6,0,20], [20,1.3,4,7], [33,0,8]],
-    hint:'Jump over the charge. Strike the shining jewel when the Tusker stops.'
+    hint:'Jump over his tusks or dodge the stomp. Strike his back.'
   }),
   arena({
     kind:'bird', name:'The Rainbird', art:'lights', life:10, door:43, exitY:0,
     slabs:[[6,0,20], [20,1.6,4], [24.4,3,3.6,5.6], [34.8,1.5,3.6], [42,0,9]],
-    hint:'Slip between falling feathers. Jump and strike the heart when the fan folds.'
+    hint:'Watch for a dive or falling feathers. Attack from behind.'
   }),
   arena({
     kind:'pair', name:'The Keeper’s Strings', art:'mural', life:12, door:46, exitY:.4,
     filter:'brightness(.58) saturate(.86)',
     slabs:[[6,0,20], [20,1.5,4,5], [30,.2,4], [35,1.7,4,5], [46,.4,8]],
-    hint:'One puppet charges, one rains feathers. Turn to follow the living thread.'
+    hint:'The dancers take turns. Follow the moving dancer.'
   })
 ]
 
@@ -378,20 +245,10 @@ function figure(root, kind, high) {
   const wood = new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const light = new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const move = (kind==='pair' ? dancer : high ? rainbird : tusker)(body,wood,high)
-  const jewel=carve(anchor,light,(_,bead)=>{
-    bead(gold,0,0,.84,.28,.33,0,8)
-    bead(ink,0,0,.95,.218,.266,0,8)
-    bead(0xff3876,0,0,1.02,.169,.217,0,6)
-    bead(0xfffdd1,0,0,1.095,.093,.154,0,4)
-    for(let i=0;i<12;i++){
-      const a=i*PI/6
-      bead(ivory,.414*sin(a),.414*cos(a),.84,.023,.094,-a,4)
-    }
-  })
-  jewel.position.y=kind==='tusker'?.37:0
+  const guard=buckler(anchor)
   return (g,selected)=>{
     const d=g.duel
-    const active=selected && g.view===d.phase
+    const active=selected
     const wind=active && d.mode==='warn' ? fraction(d) : 0
     const strike=active && d.mode==='strike' ? 1 : 0
     const open=active && d.mode==='exposed'
@@ -402,24 +259,24 @@ function figure(root, kind, high) {
     const {x,y}=selected ? d : d.resting
     anchor.position.set(x-.58*g.view*1.1,y-.093+.048*sin(g.time*3),-1.1)
     anchor.rotation.y=Math.atan(.58*g.view)
-    wood.transparent=!active
-    wood.depthWrite=active
-    wood.opacity=active ? 1 : selected ? .53 : .32
+    wood.transparent=false
+    wood.depthWrite=true
+    wood.opacity=1
     wood.color.setHex(active?0xffffff:0x91eaff)
     wood.emissive.setHex(active ? hit>.16 ? 0xffecae : 0xff153e : 0x427299)
       .multiplyScalar(active ? hit+wind*.41+strike*.13 : .89)
-    jewel.visible=open
-    jewel.scale.setScalar(1+.08*sin(g.time*10))
+    guard(selected?d:{dir:d.dir},selected&&d.guarding,g.time)
+    body.rotation.z=selected&&d.flash?d.dir*d.flash*.7:0
     body.position.x=selected ? d.dir*(strike*.11-wind*.21-hit*.2) : 0
     move(g.time,wind,strike,fold,d.dir)
   }
 }
 
-function createView(g) {
+export function createView(g) {
   const root = new T.Group()
   const pair = g.duel.kind==='pair'
-  const low = g.duel.kind!=='bird' && figure(root,g.duel.kind,false)
-  const high = g.duel.kind!=='tusker' && figure(root,g.duel.kind,true)
+  const low = !g.duel.boss && g.duel.kind!=='bird' && figure(root,g.duel.kind,false)
+  const high = !g.duel.boss && g.duel.kind!=='tusker' && figure(root,g.duel.kind,true)
   const red = new T.MeshBasicMaterial({color:0xff214f,transparent:true,depthWrite:false})
   function mark(material) {
     const mesh=new T.Mesh(new T.PlaneGeometry(1,.16),material)
@@ -428,7 +285,7 @@ function createView(g) {
   }
   const path = mark(red), fill = mark(new T.MeshBasicMaterial({color:ivory}))
   const feather = new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
-  const lanes = Array.from({length:high?5:0},()=>{
+  const lanes = Array.from({length:high||g.duel.boss?5:0},()=>{
     const quill=carve(root,feather,(_,bead)=>{
       bead(ruby,0,0,0,.244,.78,0,6)
       bead(gold,0,0,.04,.035,.87,0,4)
@@ -438,6 +295,9 @@ function createView(g) {
     })
     return {quill, shadow:mark(red)}
   })
+  const impact=new T.Mesh(new T.RingGeometry(.89,1,48),new T.MeshBasicMaterial({color:0xffbc4e,side:T.DoubleSide}))
+  impact.rotation.x=-Math.PI/2
+  root.add(impact)
   function update(g) {
     const d=g.duel
     root.visible=d.hp>0
@@ -445,17 +305,21 @@ function createView(g) {
     if(low)low(g,!pair||!d.phase)
     if(high)high(g,!pair||!!d.phase)
     const warning=d.mode==='warn'
-    const danger=g.view===d.phase && (warning || d.mode==='strike')
+    const danger=warning||d.mode==='strike'
+    const slam=d.move==='dive'||d.move==='stomp'
+    impact.visible=danger&&slam
+    impact.position.set(d.to,.17,0)
+    impact.scale.setScalar(d.move==='dive'?1.52:2.25)
     red.opacity=.78+.21*sin(g.time*16)
-    path.visible=fill.visible=danger && !airborne(d)
+    path.visible=fill.visible=danger && (d.move==='rush'||slam)
     if(path.visible){
-      path.position.set((d.from+d.to)/2,.16,0)
-      path.scale.x=Math.abs(d.to-d.from)+1.9
+      path.position.set(slam?d.to:(d.from+d.to)/2,.16,0)
+      path.scale.x=slam?2*impact.scale.x:Math.abs(d.to-d.from)+1.9
       fill.scale.set(path.scale.x*(warning?fraction(d):1),.31,1)
-      fill.position.set(path.position.x+d.dir*(fill.scale.x-path.scale.x)*.5,.165,.035)
+      fill.position.set(path.position.x+(slam?0:d.dir)*(fill.scale.x-path.scale.x)*.5,.165,.035)
     }
     lanes.forEach(({quill,shadow},i)=>{
-      shadow.visible=quill.visible=danger && airborne(d) && i<d.lanes.length
+      shadow.visible=quill.visible=danger && d.move==='rain' && i<d.lanes.length
       if(!shadow.visible)return
       shadow.position.set(d.lanes[i],.135,0)
       shadow.scale.x=1.36

@@ -1,31 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {game,step,projected,solid} from '../src/game.js'
+import {game,step,projected} from '../src/game.js'
 import {createFoe} from '../src/foes.js'
-import {nextNote,ring} from '../src/chimes.js'
-
-test('Each flower puzzle is recoverable after every combination of strikes',()=>{
-  for(const [round,goal] of [12,19,9].entries()){
-    for(let lights=0;lights<32;lights++)for(const side of [0,1]){
-      let state=lights
-      for(const {i,side:view} of nextNote(round,lights,side))state=ring(round,state,i,view)
-      assert.equal(state,goal)
-    }
-  }
+test('Sister plays two bells, waits indefinitely and shows a clue without losing progress',()=>{
+  const g=game(2)
+  Object.assign(g.p,{on:2,x:15,y:.5})
+  for(let i=0;i<480;i++)step(g,{},1/120)
+  assert.deepEqual(g.events.filter(e=>e.type==='bell').map(e=>e.x),[15,20.4])
+  step(g,{attackPress:true},1/120)
+  for(let i=0;i<1400;i++)step(g,{},1/120)
+  assert.equal(g.chime.beat,1)
+  assert.match(g.r.help(g),/middle/)
 })
 
-test('Shifting early keeps the Keeper visible, stationary and shielded until the return',()=>{
-  const g=game(4),e=g.enemies[0],foe=createFoe(true)
-  const x=e.x
-  for(let n=0;n<200;n++){
-    step(g,{turnPress:n===0},1/120)
-    foe.update(e,g.time,solid(g,e))
-    foe.root.traverse(m=>{if(m.isMesh)assert.equal(m.material.opacity,1)})
+test('Shifting never hides or disables a living guardian',()=>{
+  for(const id of [4,17,18,19]){
+    const g=game(id),model=id===4?createFoe(true):g.r.createView(g)
+    g.p.x=3
+    step(g,{},1/120)
+    const start=g.duel.clock
+    for(let n=0;n<75;n++){
+      step(g,{turnPress:n===0},1/120)
+      if(id===4)model.update(g.duel,g.time)
+      else model.update(g)
+      assert.ok(model.root.visible)
+      model.root.traverse(m=>{if(m.isMesh&&m.material.vertexColors)assert.equal(m.material.opacity,1)})
+    }
+    assert.equal(g.view,1)
+    assert.ok(g.duel.clock<start)
   }
-  assert.equal(e.x,x)
-  assert.equal(solid(g,e),false)
-  for(let n=0;n<55;n++)step(g,{turnPress:n===0},1/120)
-  assert.ok(solid(g,e)&&e.wind>0)
 })
 
 test('Riding a moving stone keeps the feet anchored both ways and brakes on release',()=>{
@@ -66,7 +69,7 @@ test('The second paint cast can be cleared with two grounded jumps',async()=>{
   const {cast,radius}=await import('../src/keeper.js')
   for(const dodge of [false,true]){
     const g=game(4),e=g.enemies[0]
-    e.x=4;e.hp=2;cast(e)
+    e.x=4;e.hp=2;e.mode='wave';cast(e)
     let jumps=0
     for(let i=0;i<375;i++){
       const distance=4-radius(e.wave,Math.min(1,jumps))

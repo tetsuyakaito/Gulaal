@@ -154,6 +154,8 @@ try {
 
   // Jump to the boss room boundary. The fight itself uses keyboard inputs only.
   await page.evaluate(()=>window.testGame.start(4))
+  await keys.press('x')
+  await advance('shift with the Keeper visible',s=>s.view===1)
   let heldDirection=''
   for(let i=0;i<320;i++){
     const s=await read()
@@ -169,10 +171,9 @@ try {
       next=''
       if(s.mode==='game'&&s.p.ground)await keys.press('z')
     }
-    if(keeper.hp && s.view!==keeper.phase){
-      next=''
-      if(s.view===0||s.view===1)await keys.press('x')
-    }
+    if(keeper.hp&&s.p.ground&&(keeper.y>2.65||keeper.mode==='warn'&&keeper.clock<.15||keeper.wave&&
+       Math.abs(dx)-9.2*(keeper.wave.age-.92)<3.1))await keys.down('ArrowUp')
+    else if(s.p.vy<0)await keys.up('ArrowUp')
     if(next!==heldDirection){
       if(heldDirection)await keys.up(heldDirection)
       heldDirection=next
@@ -182,6 +183,7 @@ try {
     await page.clock.fastForward(60)
   }
   if(heldDirection)await keys.up(heldDirection)
+  await keys.up('ArrowUp')
   assert.equal((await read()).mode,'book')
   assert.equal((await read()).enemy[0].hp,0)
   assert.equal(await page.locator('#book h2').innerText(),'The first drop')

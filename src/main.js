@@ -68,7 +68,7 @@ function enter(index,replay=false){
 let arrival
 function start(index,duration=0){
   roomIndex=index
-  g=game(index)
+  g=game(index,Math.random)
   if(index===0)for(const {item} of keys)item.classList.remove('tried')
   if(!view){
     try{view=makeView()}catch(error){
@@ -221,7 +221,7 @@ function labelBoss(title){
 function draw(dt){
   const {p,r,enemies,bells}=g
   view.draw(g,dt)
-  for(const ev of g.events)audio.play(ev.type)
+  for(const ev of g.events)audio.play(ev.type,ev.bellIndex)
   g.events.length=0
   Array.from(el('health').children).forEach((e,i)=>e.classList.toggle('lost',i>=p.hp))
   const enemiesLeft=enemies.filter(e=>e.hp>0).length
@@ -231,6 +231,7 @@ function draw(dt){
   if(r.objective)progress.unshift(r.objective(g))
   if(roomIndex===4){
     labelBoss(enemies[0].hp>4?'I · The Keeper’s shield':'II · Waves of gulaal')
+    if(enemiesLeft)progress.push(g.duel.guarding?'Shield '+g.duel.guard+'/3':'The Keeper')
     if(!enemiesLeft)progress.push('III · The last colour')
     el('boss').style.setProperty('--life',enemies[0].hp*12.5+'%')
     el('stage').classList.toggle('reunion',!enemiesLeft)

@@ -132,6 +132,15 @@ const effects = {
     rustle(t, 0.115, 1230, 370, 0.22, 0.004)
     resonance(t, 0.072, 105, 60, 0.064)
   },
+  block(t) {
+    rustle(t,.08,4600,950,.27,.001)
+    resonance(t,.2,1250,1180,.1)
+    resonance(t,.12,655,640,.08)
+  },
+  crack(t) {
+    rustle(t,.27,3300,280,.4,.001)
+    resonance(t,.18,380,62,.17)
+  },
   hit(t) {
     rustle(t, 0.12, 2850, 390, 0.46, 0.003)
     resonance(t, 0.11, 175, 65, 0.21)
@@ -159,8 +168,8 @@ const effects = {
     rustle(t, 0.26, 1790, 290, 0.5, 0.028)
     resonance(t, 0.15, 108, 53, 0.14, 0.02)
   },
-  bell(t) {
-    strikeBell(t, 394, 0.18)
+  bell(t,index) {
+    strikeBell(t, [311,361,412,481,567][index]??394, 0.18)
   },
   open(t) {
     rustle(t, 0.64, 205, 140, 0.4, 0.11)
@@ -213,13 +222,13 @@ export const audio = {
     syncPlayback()
   },
 
-  play(event) {
+  play(event,index) {
     if (!active() || context?.state !== 'running' || !noiseBuffer) return
     if (!Object.hasOwn(effects, event)) return
     const time = context.currentTime
     const cooldown = event === 'land' ? 0.16 : event === 'open' ? 0.7 : 0.075
     if (time - (lastPlayed.get(event) ?? -Infinity) < cooldown) return
     lastPlayed.set(event, time)
-    effects[event](time + 0.005)
+    effects[event](time + 0.005,index)
   }
 }

@@ -1,79 +1,74 @@
-// A bit per bell, left to right. Flowers mark the target, not the current light.
-// Each round begins with the previous answer still lit.
-const patterns=[
-  {flowers:0b01100, reach:1},
-  {flowers:0b10011, reach:2},
-  {flowers:0b01001, reach:1,wrap:true}
-]
+// The sister calls from behind the wall. No rhythm check and no lost steps.
+export const calls=[[0,2],[2,1,3],[3,2,0,4]]
 export const xBell=i=>15+i*2.7
-export function echoIndex(round,i,view){
-  const rule=patterns[round]
-  const j=i+(view?(rule.wrap?2:1):-1)*rule.reach
-  return rule.wrap&&view?(j+5)%5:j
+const done=g=>g.chime.round===calls.length
+const event=(g,type,i)=>g.events.push({type,bellIndex:i,x:xBell(i),y:2.97})
+const names=['far left','left','middle','right','far right']
+export function bellGuide(g,key){
+  const c=g.chime
+  if(c.wait>0)return '“You heard me!”'
+  if(c.show>=0)return 'Your sister is calling. Watch, then ring the same bells.'
+  const next=calls[c.round][c.beat]
+  if(c.near===next)return key('attack')+'   Ring this bell'
+  if(!c.round||c.remind>0)return (xBell(next)>g.p.x?key('right'):key('left'))+'   Walk under the glowing bell'
+  return 'Her call   ·   '+calls[c.round].slice(c.beat).map(i=>names[i]).join('  →  ')+'\n'+key('attack')+'   Ring the next bell'
 }
-export function ring(round,lights,i,view){
-  const j=echoIndex(round,i,view)
-  return lights^(1<<i)^(j>=0&&j<5?1<<j:0)
-}
-export function nextNote(round,lights,view){
-  const target=patterns[round].flowers
-  const queue=[[lights,[]]],seen=new Set([lights])
-  for(const [state,path] of queue){
-    if(state===target)return path
-    for(const side of [view,1-view])for(let i=0;i<5;i++){
-      const next=ring(round,state,i,side)
-      if(seen.has(next))continue
-      seen.add(next)
-      queue.push([next,[...path,{i,side}]])
-    }
-  }
-  return null
-}
-const done=g=>g.chime.round===patterns.length
 function tick(g,dt){
-  const c=g.chime,p=g.p
+  const {chime:c,p}=g
   if(done(g))return
   if(c.wait>0){
     c.wait-=dt
     if(c.wait<=0){
-      c.round++;g.hints=0
+      c.round++;c.beat=0;g.hints=0
       if(done(g)){
         g.r.slabs[3][4]=false
         g.events.push({type:'turn',x:31,y:1})
-        g.tip='The bridge is back. Ride it across the gap.';g.tipTime=3
-      }else c.flowers=patterns[c.round].flowers
+        g.tip='She sent the bridge back. Ride it across.';g.tipTime=2.4
+      }else{c.show=0;c.timer=0;c.lights=0}
     }
     return
   }
+  const call=calls[c.round]
+  c.remind=Math.max(0,c.remind-dt)
   const i=Math.round((p.x-15)/2.7)
-  c.near=p.on===2&&i>=0&&i<5&&Math.abs(p.x-xBell(i))<=1.28?i:-1
+  c.near=p.on===2&&i>=0&&i<5?i:-1
+  if(p.on!==2)return
+  if(c.show>=0){
+    c.timer-=dt
+    if(c.timer<=0){
+      c.timer=.64
+      if(c.show===call.length){c.show=-1;c.playing=-1}
+      else{c.playing=call[c.show++];event(g,'bell',c.playing)}
+    }
+  }
   if(c.near<0||p.attack<=.055||g.hits.has(c))return
   g.hits.add(c)
-  c.lights=ring(c.round,c.lights,i,g.view)
-  for(const k of [i,echoIndex(c.round,i,g.view)])if(k>=0&&k<5)g.events.push({type:'bell',x:xBell(k),y:2.45})
-  g.tipTime=0
-  if(c.lights===c.flowers){
-    c.wait=.85
-    g.events.push({type:'burst',x:xBell(2),y:3.3})
+  if(i!==call[c.beat]){
+    c.remind=4
+    if(c.show<0){g.tip='Follow the pink glow. Try again.';g.tipTime=.95}
+    return
+  }
+  c.show=c.playing=-1;c.remind=0;g.tipTime=0
+  event(g,'bell',i);c.lights|=1<<i
+  if(++c.beat===call.length){
+    c.wait=.8;event(g,'burst',i)
   }
 }
 function help(g){
   const c=g.chime
   if(done(g))return g.enemies[0].hp?'Defeat the kite on the far bank.':'Walk through the arch.'
-  if(g.p.x<11)return 'Jump onto the pink stone. Shift it to the right while standing on it.'
-  if(!g.hints)return 'Only bells with flowers should glow. A strike switches both the bell and its neighbour on or off.'
-  const next=nextNote(c.round,c.lights,g.target)?.[0]
-  if(!next)return 'Watch the flowers change.'
-  return (next.side!==g.target?'Shift first. ':'')+'Strike bell '+(next.i+1)+' counting from the left. Ask again for the next move.'
+  if(g.p.x<11&&g.p.on!==1)return 'Jump onto the pink stone and ride it to the bells.'
+  if(c.wait>0)return 'Your sister heard you.'
+  c.show=c.playing=-1
+  c.remind=7
+  return 'Ring the '+names[calls[c.round][c.beat]]+' bell. Look for the pink glow.'
 }
 export const courtyard={
   name:'The Two Courtyards',art:'inner',start:0,door:44,exitY:.5,
-  slabs:[[-2,0,11],[7,.9,3.8,5],[20.4,.5,15],[31,1.6,4,6,true],[43,.5,9]],
-  enemies:[[43,.5]],hint:'Light only the bells with flowers.',
-  init(g){g.chime={lights:0,flowers:patterns[0].flowers,round:0,wait:0,near:-1}},
+  slabs:[[-2,0,11],[7,.9,3.8,3.7],[20.4,.5,15],[31,1.6,4,5.15,true],[43,.5,9]],
+  enemies:[[43,.5]],hint:'Answer your sister’s bells.',
+  init(g){g.chime={lights:0,round:0,beat:0,wait:0,near:-1,show:0,timer:0,playing:-1,remind:0}},
   tick,help,solved:done,
-  objective:g=>done(g)?'Bridge restored':'Flowers '+(g.chime.round+1)+'/3',
-  focusX(g,span){
-    if(!done(g)&&g.p.x>=14&&g.p.x<=27)return 20.4
-  }
+  objective:g=>done(g)?'Bridge restored':'Her call '+(g.chime.round+1)+'/3',
+  focusX(g){if(!done(g)&&g.p.x>=12&&g.p.x<=29)return 20.4}
 }

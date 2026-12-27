@@ -1,3 +1,4 @@
+import {buckler} from './guard.js'
 import * as THREE from 'three'
 
 const ink=0x190e27, lapis=0x322044, violet=0x633167, plum=0x841545
@@ -219,24 +220,13 @@ export function createFoe(boss=false,style='kite'){
     gem(cream,0,.15,0,.064,.194,0,4)
     gem(pink,0,-.11,0,.056)
   })
-  const shield=boss?new THREE.Mesh(new THREE.TorusGeometry(1.69,.046,8,64),new THREE.MeshBasicMaterial({color:0x89faff})):null
-  if(shield)root.add(shield)
-  function update(e,time,active=true){
-    if(shield){
-      shield.visible=!active
-      shield.scale.setScalar(1+.026*sin(time*5))
-    }
+  const shield=boss?buckler(root):null
+  function update(e,time){
+    shield?.(e,e.hp>0&&e.guarding,time)
     const dir=e.dir,t=time+e.home*.25
     const wind=e.wind?1-e.wind/(boss?.7:style==='diver'?.75:.55):0,strike=e.strike?1:0
     const hit=Math.min(1,e.hit/.34)**3
-    for(const mat of [wood,light]){
-      mat.transparent=false
-      mat.depthWrite=true
-      mat.opacity=1
-      mat.color.setHex(active?0xffffff:0x82daff)
-    }
-    if(!active)wood.emissive.setHex(0x30528f)
-    else wood.emissive.setHex(hit>.35?0xffe5ae:0xf61731).multiplyScalar(hit+wind*.52+strike*.14)
+    wood.emissive.setHex(hit>.35?0xffe5ae:0xf61731).multiplyScalar(hit+wind*.52+strike*.14)
     fins.forEach((fin,i)=>{
       const beat=style==='diver'?.38*sin(time*(e.wind?18:7)):-.43
       fin.rotation.z=(i?1:-1)*(beat+wind*.48-.69*strike-(e.recover?.75:0))

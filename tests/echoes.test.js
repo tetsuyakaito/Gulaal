@@ -131,3 +131,18 @@ test('A turn cannot skip a stream, and an early trip to the locked arch leaves a
   strike(); go(6.2); strike()
   assert.equal(e.count,1)
 })
+
+test('Mirror guidance reverses after overshooting and after meeting a screen',async()=>{
+  const {mirrorGuide}=await import('../src/echoes.js')
+  const {g,go,turn,wait}=play(0)
+  const prompt=()=>mirrorGuide(g,a=>a)
+  assert.match(prompt(),/^right/)
+  go(8)
+  assert.match(prompt(),/^left/)
+  go(0);go(6);wait()
+  assert.match(prompt(),/^turn/)
+  turn()
+  assert.match(prompt(),/^left/)
+  go(-1)
+  assert.match(prompt(),/^right/)
+})

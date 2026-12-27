@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {radius} from '../src/keeper.js'
-import { game, isOpen, solid, step } from '../src/game.js'
+import { game, isOpen, step } from '../src/game.js'
 
 const frameTime = 1 / 120
 
@@ -141,7 +141,7 @@ test('The Kite Court carries the player on a painted ledge and opens after both 
   leave()
 })
 
-test('Courtyards require three flower patterns, reversed echoes and a bridge ride',()=>{
+test('Courtyards require three calls, mistake recovery and a bridge ride',()=>{
   const {room,walkTo,jumpTo,turn,tick,fight,leave}=playRoom(2)
   walkTo(3);jumpTo(7,1);turn();jumpTo(15,2)
   function strike(i){
@@ -150,14 +150,17 @@ test('Courtyards require three flower patterns, reversed echoes and a bridge rid
     for(let n=0;n<40;n++)tick()
     if(room.chime.wait>0)for(let n=0;n<106;n++)tick()
   }
+  strike(0);strike(4)
+  assert.equal(room.chime.beat,1)
   strike(2)
   assert.equal(room.chime.round,1)
-  strike(0);strike(1);strike(4)
+  strike(2);strike(1);strike(3)
   assert.equal(room.chime.round,2)
   assert.ok(room.r.slabs[3][4])
-  strike(3);strike(4);turn();strike(0)
+  strike(3);strike(2);strike(0);strike(4)
   assert.equal(room.chime.round,3)
   assert.ok(!room.r.slabs[3][4])
+  turn()
   walkTo(27);jumpTo(31,3);turn();jumpTo(40,4)
   fight(room.enemies[0]);leave()
 })
@@ -193,16 +196,16 @@ test('Break the shield, evade the paint and paint the Keeper’s umbrella', () =
   const { room, walkTo, turn, fight, tick } = playRoom(4)
   const [keeper] = room.enemies
 
-  walkTo(3.9)
-  for (const health of [6, 4, 2, 0]) {
-    assert.ok(solid(room, keeper), 'The Keeper is tangible in this view')
-    fight(keeper, health)
-    if (health > 0) {
-      assert.equal(solid(room, keeper), false, 'The Keeper shields himself after taking two hits')
-      assert.equal(isOpen(room), false)
-      turn()
-    }
+  for(let i=0;i<9000&&keeper.hp;i++){
+    const dx=keeper.x-room.p.x
+    const move=Math.abs(dx)>1.6||dx*room.p.face<-.65?Math.sign(dx):0
+    const wave=keeper.wave
+    const hop=wave&&Array.from({length:wave.count},(_,j)=>Math.abs(dx)-radius(wave,j)).some(x=>x>0&&x<3)
+    tick({move,attackPress:!room.p.attack,jump:true,jumpPress:room.p.ground&&(hop||keeper.y>2.7||keeper.mode==='warn'&&keeper.clock<.13)})
   }
+  assert.equal(keeper.hp,0)
+  while(!room.p.ground||room.freeze>0)tick()
+  turn()
   walkTo(room.r.door)
   assert.equal(isOpen(room),false)
   tick({attackPress:true})

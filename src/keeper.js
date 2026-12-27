@@ -3,7 +3,7 @@ import * as T from 'three'
 // One radial pulse at half life. The second cast answers with another
 // pulse, spaced far enough apart to land and jump again.
 export function cast(e){
-  e.wave={origin:e.x,age:0,count:e.hp===2?2:1}
+  e.wave={origin:e.x,age:0,count:e.hp<=2?2:1}
   e.recover=e.strike=e.wind=e.clock=0
 }
 const delay=.92, interval=1.13, speed=9.2
@@ -27,7 +27,7 @@ export function tickWave(g,e,dt){
 }
 export function waveHint(g,key){
   const w=g.enemies[0].wave
-  if(!w||w.released)return ''
+  if(!w)return ''
   const delta=Math.abs(g.p.x-w.origin)
   const i=w.count===2&&radius(w,0)>delta+.48?1:0
   const remaining=delta-radius(w,i)

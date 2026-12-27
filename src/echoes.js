@@ -43,11 +43,33 @@ function guide({echo:e,p,view}) {
   if (Math.abs(error)<.52) return x
   return x+y-(error>0 ? rightStop(view) : leftStop(view))
 }
+export function mirrorGuide(g,key){
+  const {p,echo:e}=g
+  if(e.done){
+    if(p.on===1)return g.target?'Jump right to the arch.':key('turn')+'   Ride the pink platform to the right.'
+    if(p.on===2)return 'Walk to the glowing arch.'
+    return g.target?key('turn')+'   Bring the platform closer.':'Jump onto the pink platform.'
+  }
+  if(g.target!==e.count%2)return key('turn')+'   Slide the screens to reach the pink mark.'
+  if(e.hold>0)return 'Stay still. Both marks are glowing.'
+  const [lower,upper]=pairs[e.count]
+  const x=guide(g)
+  const direction=x>p.x?key('right'):key('left')
+  if(x===lower){
+    if(close(p.x,lower)&&close(e.x,upper))return 'Stop together on the two marks.'
+    if(!e.count&&p.x<lower)return direction+'   Walk to gold. Your sister moves left to pink.'
+    return direction+'   Walk back to gold and stop.'
+  }
+  if(e.count===1||g.hints>=2)return direction+'   Walk to the white diamond. Keep going even if she stops.'
+  if(close(p.x,lower))return direction+'   Walk past gold. Let your sister reach the screen first.'
+  return direction+'   Let her stop at the screen. Keep walking to change the distance.'
+}
 const mirror = {
   name:'The Mirror Walk', art:'inner', start:0, door:26, exitY:.4,
-  slabs:[[4.5,0,16],[16,1.45,3.6,4.4],[25,.4,7]],
+  slabs:[[4.5,0,16],[16,1.45,3.6,3.4],[25,.4,7]],
   enemies:[],
-  hint:'She walks the other way. Stand on gold while she stands on rose.',
+  hint:'You walk below. Your sister moves the other way above you.',
+  focusX:g=>!g.echo.done&&g.p.x<11?5:undefined,
   init(g) { start(g,10) },
   before,
   tick(g,dt) {
@@ -62,13 +84,13 @@ const mirror = {
     ring(g,lower,0)
     e.count++
     if (e.count===pairs.length) finish(g)
-    else say(g,e.count===1 ? 'Turn to slide the screens. Keep walking when she stops.' :
-      'The screens can hold her still while you change your distance.')
+    else say(g,e.count===1 ? '“The screens can move, Bhaiya! Turn your mask.”' :
+      '“Move the screens again. I’ll wait at the edge.”')
   },
-  objective:g => 'Reflections  '+g.echo.count+' / '+pairs.length,
+  objective:g => 'Pairs  '+g.echo.count+' / '+pairs.length,
   help(g) {
     if (g.echo.done) return 'Jump onto the painted shelf, then ride it towards the arch.'
-    if (!g.hints) return 'Turn the mask to move the screens. Walk past your mark, then double back.'
+    if(!g.hints&&!g.echo.count)return 'You are on the front of the painting. She is on the back. Stop on gold when she reaches pink.'
     const left = g.echo.count%2
     if (g.view!==left) return 'Slide the screens '+(left?'left':'right')+', then follow the white diamond.'
     return 'Walk to the white diamond. When it moves back to gold, follow it and wait.'
@@ -82,8 +104,8 @@ const steps = [[1,0],[10,1.2],[5.4,.7]]
 const answers = [steps[1],steps[0],steps[2]]
 const reprise = {
   name:'Three Footsteps', art:'palace', start:0, door:24, exitY:1.5,
-  slabs:[[4,0,16],[10,1.2,3,0,false,true],[5.4,.7,2.7,0,false,true],
-    [15,.5,3.3,4.5],[24,1.5,6]],
+  slabs:[[-.25,0,7.5],[10,1.2,4,0,false,true],[5.65,.7,3.8,0,false,true],
+    [15,.5,3.3,4],[24,1.5,6]],
   enemies:[],
   hint:'Pause on each rose mark in order. Turn to watch her repeat your path.',
   init(g) {
@@ -378,6 +400,31 @@ function seal(parent,c,n=1) {
   }
 }
 function screens(parent) {
+  // The reverse of the same painting sits in a gilded, rose-tinted frame.
+  const pane=new T.Mesh(new T.PlaneGeometry(12,2.95),new T.MeshBasicMaterial({color:0x4d1036,transparent:true,opacity:.53,depthWrite:false}))
+  pane.position.set(5,balcony+1.46,-.36);parent.add(pane)
+  const frame=ornament(parent,({box,ellipse,shape})=>{
+    for(const x of [-1,11]){
+      box(ink,x,1.48,.19,3.08);box(gold,x,1.48,.036,3)
+      for(let k=1;k<7;k++)ellipse(rose,x,k*.44,.075,.14,4)
+    }
+    for(const y of [2.89,2.99])box(gold,5,y,12,.04)
+    for(let i=0;i<6;i++){
+      const x=i*2
+      for(let k=0;k<=16;k++){
+        const a=k*Math.PI/16
+        ellipse(k%4?gold:ivory,x+.98*Math.cos(a),2.85-.33*Math.sin(a),.046,.057,6)
+      }
+      shape(rose,[[x-.07,2.43],[x,2.52],[x+.07,2.43],[x,2.27]])
+    }
+  })
+  frame.position.set(0,balcony,-.28)
+  const link=new T.BufferGeometry()
+  const thread=new T.BufferAttribute(new Float32Array(31*3),3)
+  link.setAttribute('position',thread)
+  const silk=new T.Line(link,new T.LineBasicMaterial({color:0xffcda2,transparent:true,opacity:.78}))
+  silk.frustumCulled=false;parent.add(silk)
+
   const walls=[-1,1].map(()=>ornament(parent,({ellipse,box,shape})=>{
     box(ink,0,.75,.28,1.75)
     for(const s of [-1,1])box(gold,.12*s,.77,.028,1.67)
@@ -397,9 +444,17 @@ function screens(parent) {
     for(let i=-2;i<=12;i++)ellipse(i===0?rose:gold,i,-.35,.064,.09,4)
   }).position.z=.91
   return g=>{
-    walls[0].position.set(leftStop(g.view)-.42,balcony,.03)
-    walls[1].position.set(rightStop(g.view)+.42,balcony,.03)
-    guideStar.visible=g.hints>=2 && !g.echo.done && g.view===g.echo.count%2
+    silk.visible=!g.echo.done
+    const herX=clamp(g.echo.x,leftStop(g.view),rightStop(g.view))
+    for(let i=0;i<=30;i++){
+      const u=i/30
+      thread.setXYZ(i,g.p.x*(1-u)+herX*u,(g.p.y+1)*(1-u)+(balcony+1)*u-.55*Math.sin(Math.PI*u),-.09)
+    }
+    thread.needsUpdate=true
+
+    walls[0].position.set(leftStop(g.view)-.6,balcony,.03)
+    walls[1].position.set(rightStop(g.view)+.6,balcony,.03)
+    guideStar.visible=(g.hints>=2||g.echo.count===1) && !g.echo.done && g.view===g.echo.count%2
     if (guideStar.visible) {
       const dx=guide(g)-g.p.x
       // On a narrow viewport keep a direction arrow in sight until the

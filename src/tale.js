@@ -14,12 +14,13 @@ export const tale={
     ['tusker','A procession of one','The brass elephant had been walking in place for years. Under one enormous foot I saw the corner of her scarf.']
   ],
   mirror:[
-    ['cloth','A loose end','She’d torn a strip off her scarf and tied it to a crack. I pulled. A strip of sky came off in my hand.'],
-    ['reflection','Through the silver','Behind the sky was another courtyard. A girl with pink hands put her nose to the glass. So did I. We both went cross-eyed.'],
-    ['mirror','Wrong way round','“Come left,” I said. She went right. “Your other left!” She laughed so hard she had to sit down.']
+    ['cloth','A piece of her scarf','A strip of pink cloth was sticking out of the wall. I knew that crooked stitch. I had mended my sister’s scarf myself. I pulled the cloth and the painting peeled back.'],
+    ['reflection','Two sides of one painting','“Bhaiya!” It was my sister, covered in pink gulaal. The Keeper had trapped her on the back of the painting. I pressed my palm to hers. Only a thin sheet of glass stood between us.'],
+    ['mirror','Her left, my right','We faced each other through the glass. The mask joined our footsteps. When I walked right, she moved left. “Stop on the gold mark,” she said. “I’ll stand on the pink one.”'],
+    ['reflection','A way across','“What if we miss?” I asked. She pointed at the wooden screens. “I’ll stop at the screen. You keep walking. Then turn back and we can try again.”']
   ],
   echo:[
-    ['steps','Three footsteps','She drew three little dots on the glass. The game we played in the rain, when we had to stay inside.'],
+    ['steps','Three footsteps','My sister drew three pink marks. “Remember our rainy-day game? Show me three steps. Then I’ll copy you.”'],
     ['dance','My turn','I took a step. She waited until I’d taken two more. Then she did the whole thing back to me, including the bit where I tripped.']
   ],
   weaver:[
@@ -28,13 +29,13 @@ export const tale={
     ['trapped','The bargain','“Stay here and you can play forever.” I shook my head. “She wants to go home.” The Keeper closed his hand. The sun stopped moving.']
   ],
   rain:[
-    ['sister','Her side of the wall','My brother will tell you he found me. It took him ages. I’d already unpicked half the sky by then.'],
+    ['sister','Her side of the wall','All this time, I could hear my brother on the other side. I tore a strip from my scarf and pushed it through a crack. That was how he found me.'],
     ['hands','The way back','The Keeper had taken my colours. He forgot the powder under my nails. I made a handprint everywhere I wanted my brother to turn.'],
     ['flame','A light between us','It was raining through the holes I’d made. Between us we had one dry wick. I held out my hand. “Pass it up.”']
   ],
   keeper:[
     ['strings','Cut the strings','My sister pulled a thread. Half the palace bowed. Two painted dancers stepped out of the wall and bowed back.'],
-    ['line','The hem of the sky','“He can pull them one at a time,” she said. “Watch which string goes tight.”']
+    ['line','The hem of the sky','“Only one dancer moves at a time,” she said. “When one stops, look for the other. Get behind their shields.”']
   ],
   truth:[
     ['wall','The last mural','Up close the palace was plaster. A flake came away under my thumb. I could smell wet earth and the guavas our mother was cutting.'],

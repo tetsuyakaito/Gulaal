@@ -12,9 +12,9 @@ export const paradoxRoom = {
   door: 21.6,
   exitY: 0,
   start: 0,
-  slabs: [[0, 0, 8], shelf, [18.1, 0, 10.8]],
+  slabs: [[0, 0, 8], shelf, [20.2, 0, 7.2]],
   enemies: [],
-  hint: 'Knock the pink pot into the brass lotus. E turns the shelf. J strikes.'
+  hint: 'Knock the pink pot into the brass lotus. Ride the shelf before striking.'
 }
 
 function freshPot(view) {

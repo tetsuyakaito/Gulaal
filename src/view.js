@@ -1,13 +1,14 @@
+import {brassKit,flowers,toran} from './brass.js'
 import {sisterInk} from './book.js'
 import {createWaves,lastColour} from './keeper.js'
-import {echoIndex,xBell} from './chimes.js'
+import {calls,xBell} from './chimes.js'
 import * as T from 'three'
 import {canopy,gulal} from './festival.js'
 import {art} from './campaign.js'
 import {createActor} from './actor.js'
 import {createStoneKit} from './stone.js'
 import {createFoe} from './foes.js'
-import {isOpen,solid} from './game.js'
+import {isOpen} from './game.js'
 import {createParadoxView} from './paradox.js'
 
 const pink=0xff2867, gold=0xffca64
@@ -32,19 +33,6 @@ function paintHand(){
   const tex=new T.CanvasTexture(c)
   tex.colorSpace=T.SRGBColorSpace
   return new T.MeshBasicMaterial({map:tex,transparent:true})
-}
-
-function hangingBell(scene,x,y){
-  const bell=new T.Group()
-  scene.add(bell);bell.position.set(x,y,0)
-  const brass=new T.MeshStandardMaterial({color:0xf7a634,metalness:.32,roughness:.36,emissive:0x652800})
-  const profile=[[.04,.48],[.2,.43],[.3,.27],[.34,-.1],[.5,-.34],[.51,-.41],[.42,-.41],[.22,.1],[.01,.12]]
-  mesh(bell,new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),24),brass)
-  mesh(bell,new T.SphereGeometry(.13),brass,0,-.48)
-  mesh(bell,new T.TorusGeometry(.16,.042,8,15),brass,0,.54)
-  mesh(bell,new T.CylinderGeometry(.027,.03,9),flat(0x972847),0,5.17)
-  for(let i=0;i<4;i++)mesh(bell,new T.SphereGeometry(.09),flat(i%2?gold:pink),0,.83+.16*i)
-  return {bell,brass}
 }
 
 function buildDust(scene){
@@ -120,7 +108,7 @@ export function makeView(){
     const slabs=r.slabs.map(([x,y,w,s],i)=>{
       const m=kit.platform(w,s||r.slabs[i][5]?'floating':'solid',13*g.index+i+5)
       scene.add(m)
-      m.position.set(x,y,s?-s/.58:0)
+      m.position.set(x,y,s?-Math.abs(s)/.58:0)
       if(s){
         mesh(m,new T.PlaneGeometry(.62,.62),hand,0,-.34,.836)
         mesh(m,new T.PlaneGeometry(w,1.6),pigment,0,.027,0).rotation.x=-Math.PI/2
@@ -160,15 +148,23 @@ export function makeView(){
       const foe=createFoe(e.boss,e.style)
       scene.add(foe.root);return foe
     })
-    const bells=(r.bells||[]).map(([x,y])=>hangingBell(scene,x,y))
+    const hangingBell=(g.chime||r.bells)&&brassKit(scene)
+    if(g.chime)toran(scene,xBell(0),5.93)
+    const bells=(r.bells||[]).map(([x,y])=>hangingBell(x,y))
     const chimes=g.chime?Array.from({length:5},(_,i)=>{
-      const {bell,brass}=hangingBell(scene,xBell(i),2.55)
+      const {bell,brass}=hangingBell(xBell(i),2.97)
+      const curtain=new T.Shape()
+      curtain.moveTo(-.93,3.04);curtain.lineTo(-.93,-.63);curtain.quadraticCurveTo(-.61,-.65,0,-1.09)
+      curtain.quadraticCurveTo(.61,-.65,.93,-.63);curtain.lineTo(.93,3.04)
+      const backing=new T.ShapeGeometry(curtain)
+      for(const [tone,k,z] of [[0xbb7940,1,-.21],[0x421c2d,.97,-.20],[0x591e33,.9,-.19]]){
+        const valance=mesh(scene,backing,flat(tone),xBell(i),2.97,z)
+        valance.scale.set(k,k,1)
+      }
       const flower=new T.Group()
       bell.add(flower)
-      const petal=new T.SphereGeometry(.145,8,6),orange=flat(0xff9151)
-      for(let j=0;j<8;j++)mesh(flower,petal,orange,.24*Math.cos(j*Math.PI/4),1.62+.24*Math.sin(j*Math.PI/4),.12)
-      mesh(flower,petal,flat(0xffeb88),0,1.62,.22)
-      const halo=mesh(bell,new T.TorusGeometry(.71,.045,6,36),flat(0xffda68))
+      flowers(flower,[[-.44,1.47,.19,true],[.44,1.47,.19,true],[0,1.61,.32],[-.28,1.32,.2],[.28,1.32,.2]])
+      const halo=mesh(bell,new T.TorusGeometry(.79,.035,6,36),flat(0xffda68))
       const mark=mesh(scene,new T.OctahedronGeometry(.17),flat(pink),xBell(i),.65,0)
       return {bell,brass,flower,halo,mark}
     }):[]
@@ -199,7 +195,7 @@ export function makeView(){
     const rate=1-Math.exp(-6.5*dt)
     v.cx+=(dest-v.cx)*(Math.abs(p.x-v.previous)>3?1:rate)
     v.previous=p.x
-    v.cy+=(Math.max(g.prism&&p.x<12?2.7:1.95,1.95+Math.max(0,p.y)*.21,p.y+3.6-height/2)-v.cy)*rate
+    v.cy+=(Math.max(g.chime?2.62:g.prism&&p.x<12?2.7:1.95,1.95+Math.max(0,p.y)*.21,p.y+3.6-height/2)-v.cy)*rate
     v.shake=Math.max(0,v.shake-dt*1.5)
     const center=v.cx+(p.x-v.cx)*reveal+(reduced?0:v.shake*Math.sin(122*t))
     cam.left=-span*cs/2;cam.right=-cam.left
@@ -213,7 +209,17 @@ export function makeView(){
     v.fringe.scale.set(span*cs*1.32,layerH,1)
     v.fringe.position.set(-movement*span,height/2-layerH*.48,-38).applyQuaternion(cam.quaternion).add(cam.position)
     // Keep the projected walking surface glued to physics during camera yaw.
-    v.slabs.forEach((m,i)=>{if(g.chime)m.visible=!r.slabs[i][4];m.position.x=r.slabs[i][0];m.position.y=r.slabs[i][1]+Math.tan(pitch)*m.position.z/cs})
+    v.slabs.forEach((m,i)=>{
+      const s=r.slabs[i]
+      m.visible=!s[4]
+      m.position.x=s[0]+((s[3]||0)+.58*m.position.z)*g.view
+      m.position.y=s[1]+Math.tan(pitch)*m.position.z/cs
+      // Compensate for yaw across the stone's depth, keeping the shaded
+      // sides and the front lip directly under the playable footprint.
+      m.matrixAutoUpdate=false
+      m.updateMatrix()
+      m.matrix.elements[8]+=.58*g.view
+    })
     const nextStone=r.slabs[p.on]?.[3]?r.slabs[p.on]:r.slabs
       .filter(s=>s[3]&&!s[4]&&s[0]+s[3]*g.view>p.x-2)
       .sort((a,b)=>a[0]+a[3]*g.view-b[0]-b[3]*g.view)[0]
@@ -243,7 +249,7 @@ export function makeView(){
       obj.root.visible=e.hp>0||e.boss
       if(small)obj.root.scale.setScalar(.67)
       obj.root.position.set(e.x,e.y,.1)
-      obj.update(e,t,small||solid(g,e))
+      obj.update(e,t)
     })
     v.rescue?.(g)
     v.waves?.(g,g.enemies[0])
@@ -252,18 +258,25 @@ export function makeView(){
       bell.rotation.z=Math.sin(t*3+i)*.024
     })
     v.chimes.forEach(({bell,brass,flower,halo,mark},i)=>{
-      const {lights,flowers,near,round}=g.chime
-      flower.visible=!!(flowers&1<<i)
-      halo.visible=!!(lights&1<<i)
-      brass.emissive.setHex(halo.visible?0xff8330:0x361418)
-      bell.rotation.z=Math.sin(t*3+i)*.036
-      mark.visible=round<3&&near>=0&&(near===i||echoIndex(round,near,g.target)===i)
-      mark.material.color.setHex(near===i?pink:0xffefce)
-      mark.position.y=4.98+.06*Math.cos(t*5)
+      const {lights,near,round,beat,remind,playing}=g.chime
+      const pattern=calls[round]||[]
+      const hint=playing===i||playing<0&&(!round||remind>0)&&i===pattern[beat]
+      flower.visible=round===calls.length||pattern.includes(i)
+      halo.visible=hint||!!(lights&1<<i)
+      halo.material.color.setHex(hint?0xff598c:0xffcc5e)
+      brass.emissive.setHex(hint?0xff3a65:halo.visible?0xe88c22:0x422209)
+      bell.rotation.z=Math.sin(t*(hint?10:3)+i)*(hint&&!reduced?.13:.018)
+      mark.visible=round<calls.length&&near===i
+      mark.material.color.setHex(0xffefce)
+      mark.position.y=2.1
     })
     v.extra?.update(g)
     v.splash.intensity*=Math.exp(-dt*10)
     for(const {type,x,y} of g.events){
+      if(type==='block'||type==='crack') {
+        v.dust.burst(x,y,type==='crack'?102:27,gold,5)
+        v.shake=type==='crack'?.135:.047
+      }
       if(type==='step'&&!reduced)v.dust.burst(x-p.face*.12,y+.03,4,0xf9a467,.72)
       if(type==='land'||type==='jump')v.dust.burst(x,y,13,gold,1.7)
       if(type==='slash')v.dust.burst(x+p.face,y,24,gold,3)

@@ -1,27 +1,16 @@
+import {emblems,colours as hues,motif,mirrorFrame} from './inlay.js'
 import * as T from 'three'
 
 // The workshop's plan is a sequence of corners. For example 13 is column
 // one, row three. Linked pivots share a dial but may start a third turn apart.
 // Zero is clear glass, one reflects /, two reflects backslash.
 const xs=n=>Math.floor(n/10), ys=n=>n%10
-const numerals=['I','II','III','IV','V']
-const hues=['#ffc44f','#fe739c','#76e6e0','#bc9aff','#bce374']
+// One distinct challenge per visit. Introduce the beam, then linked
+// mirrors, then the five seals of the palace.
 const sets=[
-  [
-    [[12,10],[20], [0,1], [2,2]],
-    [[11,13,33,30],[12,23,31,40],[0,1,2,0],[2,1,2]],
-    [[10,13,43,41],[12,33,51], [0,1,0,2], [1,2,2]]
-  ],[
-    [[22,20,50,53],[21,40], [2,0,1,0], [2,1,1],[[32,1,2],[41,0,1]]],
-    [[11,13,43,40,50,52],[12,23,41,51], [0,2,1,3,2,1],[1,2,2,1],[[31,0,1]]],
-    [[20,23,43,41,11,12],[10,22,33,42,31,32],[3,0,1,2,0,1],[1,2,1,2],[[52,2,2]]],
-    [[30,32,12,13,53,51],[20,22,33,52], [2,0,3,1,0,1],[2,2,2,1],[[41,1,1],[11,0,1]]]
-  ],[
-    [[13,10,40,42,52,51],[11,30,41], [2,4,3,0,4,1],[2,1,2,1,1],[[22,4,0],[32,3,2],[23,0,2]]],
-    [[21,23,53,50,30,32],[22,43,51,31,42], [3,1,2,0,4,3],[2,2,1,2,1],[[11,2,2],[41,1,1]]],
-    [[10,12,42,40,20,23,53,51],[11,32,41,30,21,33,52],[4,2,0,1,3,4,0,2],[2,1,2,2,1],[[31,1,0]]],
-    [[41,40,10,13,53,52],[21,30,12,33], [0,3,4,2,1,3],[2,2,2,1,2],[[31,4,1],[23,1,1],[32,0,1],[42,3,2]]]
-  ]
+  [[[12,10],[20],[0,1],[2,2]]],
+  [[[10,13,43,41],[12,33,51],[0,1,0,2],[1,2,2]]],
+  [[[13,10,40,42,52,51],[11,30,41],[2,4,3,0,4,1],[2,1,2,1,1],[[22,4,0],[32,3,2],[23,0,2]]]]
 ]
 function blueprint([route,stars,link,goal,extra=[]]){
   const start=ys(route[0]),end=ys(route.at(-1))
@@ -92,8 +81,8 @@ function tick(g,dt){
 }
 function help(g){
   if(complete(g))return 'Ride the pink platform towards the arch. Turn back to bring the next one close.'
-  if(!g.hints)return 'Stand by a dial and strike. Light must touch all the flowers before reaching the right socket.'
-  if(g.hints===1)return 'Each strike cycles three positions. Mirrors with the same number move together.'
+  if(!g.hints)return 'Stand by a seal and strike. Light must touch all the flowers before reaching the right socket.'
+  if(g.hints===1)return 'A mirror can tilt either way or let light pass straight through. Mirrors with the same symbol move together.'
   const {dials}=g.prism
   let best=Infinity,answer
   for(let k=0;k<3**dials.length;k++){
@@ -103,7 +92,7 @@ function help(g){
     best=cost;answer=extra
   }
   const i=answer.findIndex(Boolean)
-  return i<0?'The path is clear.':'Strike dial '+numerals[i]+(answer[i]===2?' twice.':' once.')+' Watch how the ray changes.'
+  return i<0?'The path is clear.':'Strike the '+emblems[i]+' seal'+(answer[i]===2?' twice.':' once.')+' Watch how the ray changes.'
 }
 function createView(g){
   const root=new T.Group()
@@ -117,15 +106,15 @@ function createView(g){
   const metal=new T.MeshStandardMaterial({color:0xcc8d4b,roughness:.38,metalness:.21})
   for(let i=0;i<5;i++){
     const node=new T.Group()
-    const ring=new T.Mesh(new T.TorusGeometry(.5,.07,8,30),metal)
-    const wheel=new T.Mesh(new T.CircleGeometry(.48,32),new T.MeshBasicMaterial({color:0x201225}))
+    const ring=new T.Mesh(new T.TorusGeometry(.59,.07,8,30),metal)
+    const wheel=new T.Mesh(new T.CircleGeometry(.59,32),new T.MeshBasicMaterial({color:0x201225}))
     const pole=new T.Mesh(new T.CylinderGeometry(.07,.19,.72,8),metal)
     pole.position.set(0,-.5,-.11)
     const tag=document.createElement('canvas');tag.width=tag.height=128
-    const ctx=tag.getContext('2d');ctx.font='bold 60px Georgia,serif';ctx.textAlign='center';ctx.fillStyle=hues[i]
-    ctx.fillText(numerals[i],64,85)
+    const ctx=tag.getContext('2d')
+    motif(ctx,i,64,64,39)
     const text=new T.CanvasTexture(tag);text.colorSpace=T.SRGBColorSpace
-    const num=new T.Mesh(new T.PlaneGeometry(1.24,1.24),new T.MeshBasicMaterial({map:text,transparent:true}))
+    const num=new T.Mesh(new T.PlaneGeometry(1.48,1.48),new T.MeshBasicMaterial({map:text,transparent:true}))
     num.position.z=.065;wheel.position.z=-.04
     node.add(pole,wheel,num,ring);root.add(node)
     controls.push({node,wheel})
@@ -139,16 +128,17 @@ function createView(g){
   }
   function draw(plan,{light,dials}){
     c.clearRect(0,0,1440,720)
-    const fill=c.createRadialGradient(720,390,130,720,390,750)
-    fill.addColorStop(0,'#312942f2');fill.addColorStop(1,'#130e21fc')
-    c.beginPath();c.roundRect(15,12,1410,694,100);c.fillStyle=fill;c.fill()
-    c.strokeStyle='#b3844f';c.lineWidth=7;c.stroke()
-    c.strokeStyle='#ae8354';c.lineWidth=2;c.beginPath();c.roundRect(31,26,1378,666,91);c.stroke()
+    mirrorFrame(c)
     for(let i=0;i<6;i++)for(let j=0;j<4;j++){
       const x=u(i),y=v(j)
-      if(j<3)line(x,y,x,y+141,'#776076',2)
-      if(i<5)line(x,y,x+184,y,'#776076',2)
-      dot(x,y,5,'#e9ae88')
+      for(let k=1;k<7;k++){
+        if(j<3)dot(x,y+k*141/7,2.2,'#ad956e')
+        if(i<5)dot(x+k*184/7,y,2.2,'#ad956e')
+      }
+      c.fillStyle='#daac70';c.fill(new Path2D('M'+x+' '+(y-7)+'l6 7-6 7-6-7Z'))
+    }
+    for(const [x,y] of [[u(-1),v(plan.start)],[u(6),v(plan.end)]]){
+      dot(x,y,41,'#44262a');dot(x,y,36,'#f9be5a');dot(x,y,30,'#14212a')
     }
     dot(u(-1),v(plan.start),24,'#ffb853');dot(u(6),v(plan.end),32,'#f1b25a')
     dot(u(6),v(plan.end),24,light.done?'#fffabe':'#2b1432')
@@ -156,20 +146,36 @@ function createView(g){
     c.shadowBlur=25;c.shadowColor='#ff9219'
     for(let i=1;i<light.points.length;i++){
       const [x,y]=light.points[i-1],[a,b]=light.points[i]
-      line(u(x),v(y),u(a),Math.max(38,Math.min(670,v(b))),'#ffeb99',10)
+      const end=Math.max(59,Math.min(660,v(b)))
+      line(u(x),v(y),u(a),end,'#ff9935',13)
+      line(u(x),v(y),u(a),end,'#fffbd4',6)
     }
     c.restore()
     for(const n of plan.stars){
       const x=u(xs(n)),y=v(ys(n)),lit=light.stars.has(n)
-      for(let j=0;j<8;j++)dot(x+23*Math.cos(j*Math.PI/4),y+23*Math.sin(j*Math.PI/4),12,lit?'#ffca56':'#d64671')
-      dot(x,y,15,lit?'#fffde2':'#31132b')
+      c.save();c.translate(x,y)
+      if(lit){c.shadowBlur=28;c.shadowColor='#ffd24a'}
+      for(let j=0;j<10;j++){
+        c.rotate(Math.PI/5)
+        c.fillStyle=lit?'#ffd74d':'#f5557a'
+        c.fill(new Path2D('M0 -8 Q-19 -22 0 -43 Q19 -22 0 -8'))
+      }
+      dot(0,0,15,lit?'#fffde2':'#521c32');dot(0,0,7,'#ffc36a')
+      c.restore()
     }
     for(const [n,i,b] of plan.mirrors){
       const x=u(xs(n)),y=v(ys(n)),r=(dials[i]+b)%3
-      dot(x,y,45,hues[i]);dot(x,y,39,'#261d37')
-      if(r)line(x-29,y+(r===1?29:-29),x+29,y+(r===1?-29:29),'#fff6dc',10)
-      else dot(x,y,9,hues[i])
-      c.font='bold 36px Georgia,serif';c.fillStyle=hues[i];c.fillText(numerals[i],x+46,y-24)
+      dot(x,y,53,'#552f22');dot(x,y,49,'#edbc73');dot(x,y,44,'#161426')
+      dot(x,y,39,'#22424b')
+      if(r){
+        const dy=r===1?29:-29
+        line(x-29,y+dy,x+29,y-dy,'#1c1b27',19)
+        line(x-29,y+dy,x+29,y-dy,'#fffbde',11)
+      }else{
+        dot(x,y,13,'#d2f8ff');dot(x,y,8,'#285460')
+      }
+      dot(x+49,y-35,33,'#cd995b');dot(x+49,y-35,29,'#211b2c')
+      motif(c,i,x+49,y-35,22)
     }
     map.needsUpdate=true
   }
@@ -195,8 +201,8 @@ export const expedition=sets.map((set,i)=>({
   art:['sun','mirror','dye'][i],plans:set.map(blueprint),start:0,
   slabs:[[5,0,20],[19,1,4,6],[31,0,5],...(i===0?[]:[[37,1.5,4,6.6],[50,.3,6]])],
   door:i===0?32:51,exitY:i===0?0:.3,enemies:[],
-  hint:i?'Matching numbers turn together. Light every flower and reach the gold ring.':'Strike a numbered dial to turn the glass. Light every flower and reach the gold ring.',
-  objective(g){return 'Glass '+Math.min(g.r.plans.length,g.prism.stage+1)+' / '+g.r.plans.length+'   ·   Flowers '+g.prism.light.stars.size+' / '+planAt(g).stars.length},
+  hint:i?'Mirrors with the same symbol turn together. Light every flower and reach the gold ring.':'Strike a seal to turn its matching mirror. Light every flower and reach the gold ring.',
+  objective(g){return 'Flowers lit  '+g.prism.light.stars.size+' / '+planAt(g).stars.length},
   focusX:(g,span)=>g.p.x<12&&span>=15?6:undefined,
   init(g){g.prism={stage:0,wait:0};load(g)},
   tick,solved:complete,createView,help

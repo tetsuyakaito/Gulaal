@@ -43,7 +43,7 @@ if(process.env.TRACE_GULAAL){
     await page.addInitScript(routes=>{window.routes=routes;window.visited=[]},routes)
     await page.route('**/src/main.js*',async route=>{
       const response=await route.fetch()
-      const body=(await response.text()).replace('g=game(index)','g=game(index);window.visited.push(index)')
+      const body=(await response.text()).replace('g=game(index,Math.random)','g=game(index);window.visited.push(index)')
         .replace('debt+=dt','debt+=1')
         .replace('step(g,input(),1/120)','if(g.won)break;step(g,window.routes[roomIndex].shift(),1/120)')
       await route.fulfill({response,body})

@@ -20,7 +20,7 @@ A boy's sister disappears into a wall painting during Holi. Wearing the kingfish
 
 On solid ground, turning the mask changes the perspective of the painted world. Distant ledges shift into reach, allowing the player to cross spaces that otherwise appear impossible. The same mechanic changes how the player approaches puzzles and encounters.
 
-The adventure spans **22 rooms across six chapters**: A Third Shadow, The Dyers’ Quarter, Two Sides of the Wall, The Stolen Morning, Her Side of the Story, and A Hundred and One. Alongside perspective-shifting platforms, you'll encounter moving and crumbling platforms, linked lanterns, cooperative sister echoes, three linked bell patterns, eleven mirror layouts and a flame relay, and guardian encounters. The storybook includes an interactive word puzzle.
+The adventure spans **22 rooms across six chapters**: A Third Shadow, The Dyers’ Quarter, Two Sides of the Wall, The Stolen Morning, Her Side of the Story, and A Hundred and One. Alongside perspective-shifting platforms, you'll encounter moving and crumbling platforms, linked lanterns, cooperative sister echoes, three call-and-response bell puzzles, three mirror layouts and a flame relay, and guardian encounters. The storybook includes an interactive word puzzle.
 
 The mask is the core spatial mechanic: stand on a painted ledge, turn the perspective, and ride it into a different position. Dash, strike and rebound in the air to traverse the painted world. Clues and safe respawns let you learn by experimenting.
 
@@ -28,9 +28,19 @@ The mask is the core spatial mechanic: stand on a painted ledge, turn the perspe
 
 The storybook opens into the playable courtyard. Follow the pink handprints and listen for the two taps. In later rooms, red hunters give chase and turquoise kites dive before pausing to recover. Watch for the Keeper’s shield and jump over the waves of paint. Save a pinch of pink for the rain.
 
+### The two sides of the painting
+
+The girl in pink is your sister, trapped on the reverse of the mural. Your mask links your footsteps. Walk right and she moves left. When she reaches a screen, keep walking to adjust the distance between you. Stand on gold while she stands on pink.
+
+In the courtyard, answer her bells in order. Wrong notes preserve progress. In the light chambers, strike the floor seal that matches the sun, lotus, leaf, moon or kite beside each mirror.
+
 ## Screenshots
 
 ![Illustrated opening storybook](docs/screenshots/storybook.jpg)
+
+![The bells of the courtyard](docs/screenshots/bell-court.jpg)
+
+![The palace mirror](docs/screenshots/palace-mirror.jpg)
 
 ![The Mirror Walk, Chapter III](docs/screenshots/mirror-walk.jpg)
 
@@ -49,7 +59,7 @@ The intention was to make the festival feel inseparable from the world and the n
 | Action | Default input |
 | --- | --- |
 | Move | Left / Right arrows |
-| Jump (hold for height) | Up arrow |
+| Jump (hold for height after the first room) | Up arrow |
 | Strike | Z |
 | Shift pink platforms on a ledge | X |
 | Dash | C |
@@ -60,7 +70,7 @@ The intention was to make the festival feel inseparable from the world and the n
 | Mute / fullscreen | M / F |
 | Turn story page | Enter or click |
 
-The opening courtyard shows live key prompts. Dotted lines show where the pink stone will move. Press X again to break the Keeper’s blue shield. Touch controls and remappable keys are included. Room progress, keybindings and mute preferences are stored locally in the browser.
+The opening courtyard shows live key prompts. Dotted lines show where the pink stone will move. Break a shield with three hits or move behind the guardian to strike its back. Touch controls and remappable keys are included. Room progress, keybindings and mute preferences are stored locally in the browser.
 
 ## Implementation
 
@@ -116,7 +126,7 @@ For deployment, host the contents of `dist/` on a static HTTPS hosting service. 
 
 ### Verification
 
-The Last Colour edition includes 49 logic tests. With Chromium installed (`npx playwright install chromium`), run `npm run browser` for real keyboard interactions and `node tests/campaign.mjs` for accelerated input replay from the opening through every room and the reunion. The 30–45 minute first-run target still needs human timing.
+This revision includes 59 logic tests. With Chromium installed (`npx playwright install chromium`), run `node tests/beginner.mjs` for the first crossing and custom controls, `npm run browser` for real keyboard interactions and `node tests/campaign.mjs` for accelerated input replay from the opening through every room and the reunion. The 30–45 minute first-run target still needs human timing.
 
 After `npm run release`, open `release/Gulaal.html` offline or run `node tests/offline.mjs`. In the development workspace, `python3 scripts/archive.py` creates Source and private Transfer archives. Run `node tests/browser-extra.mjs` after packaging to verify the archives and production browser behaviour.
 
