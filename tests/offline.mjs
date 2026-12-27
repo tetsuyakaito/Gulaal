@@ -16,10 +16,14 @@ try{
   await page.locator('#book .fb-turn').waitFor({timeout:4000})
   await page.keyboard.press('Escape')
   await page.waitForFunction(()=>document.querySelector('#world').width>640,null,{timeout:4000})
-  await page.keyboard.press('e')
-  await page.waitForTimeout(1000)
+  // The 22-room tutorial now teaches movement before mask turning.
+  assert.match(await page.locator('#hint').textContent(), /Walk to the edge/)
+  await page.keyboard.down('ArrowRight')
+  await page.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Turn the mask'),null,{timeout:4000})
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.press('s')
+  await page.waitForFunction(()=>/jump from the edge/i.test(document.querySelector('#hint').textContent),null,{timeout:4000})
   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#sky')).backgroundImage.includes('data:image/webp')))
-  assert.ok((await page.locator('#hint').textContent()).includes('jump'))
   console.log('Local HTML loaded offline, opened prologue, turned mask and loaded bundled art.')
 }finally{
   await browser.close()

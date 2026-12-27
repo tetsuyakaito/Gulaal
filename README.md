@@ -4,7 +4,7 @@
 
 A Holi-inspired 2.5D puzzle adventure created for **Coding in Christmas 2K26 — Round 2**, organised by the Unstop Igniters Club at SRM University-AP.
 
-**Status:** This repository is the hackathon development preview.
+**[Play GULAAL in your browser](https://tetsuyakaito.github.io/Gulaal/)** · 22 handcrafted rooms, six chapters · keyboard and touch controls
 
 ## How it started
 
@@ -20,16 +20,17 @@ A boy's sister disappears into a wall painting during Holi. Wearing the kingfish
 
 On solid ground, turning the mask changes the perspective of the painted world. Distant ledges shift into reach, allowing the player to cross spaces that otherwise appear impossible. The same mechanic changes how the player approaches puzzles and encounters.
 
-The current published preview moves through six rooms:
+The adventure spans **22 rooms across six chapters**: A Third Shadow, The Dyers’ Quarter, Two Sides of the Wall, The Stolen Morning, Her Side of the Story, and A Hundred and One. Alongside perspective-shifting platforms, you'll encounter moving and crumbling platforms, linked lanterns, mirror puzzles, cooperative sister echoes, bell and flame relays, and guardian encounters. The storybook includes an interactive word puzzle.
 
-1. The Borrowed Bridge
-2. The Kite Court
-3. The Two Courtyards
-4. The Lotus Press
-5. The Falling Sky
-6. The Last Mural — the Keeper of Still Things
+The mask is the core spatial mechanic: stand on a painted ledge, turn the perspective, and ride it into a different position. Dash, strike and rebound in the air to traverse the painted world. Clues and safe respawns let you learn by experimenting.
 
-There is also an illustrated storybook, a word-based spatial puzzle, platforming, air dashes, sword attacks, rebounding off enemies and a perspective-dependent guardian encounter.
+## Screenshots
+
+![Illustrated opening storybook](docs/screenshots/storybook.jpg)
+
+![The Mirror Walk, Chapter III](docs/screenshots/mirror-walk.jpg)
+
+![The Night Parade, Chapter V](docs/screenshots/night-parade.jpg)
 
 ## Art and design
 
@@ -41,19 +42,21 @@ The intention was to make the festival feel inseparable from the world and the n
 
 ## Controls
 
-| Action | Input |
+| Action | Default input |
 | --- | --- |
-| Move | A / D or Left / Right |
+| Move | Left / Right arrows |
 | Jump (hold for height) | Space |
-| Turn the mask on a ledge | E |
-| Dash | Shift |
-| Slash | J |
-| Downward slash / rebound | Down + J |
+| Strike | A |
+| Turn the mask on a ledge | S |
+| Dash | D |
+| Downward strike / rebound | Down + A |
+| Ask for a clue | H |
 | Return to safety | R |
-| Pause | Esc |
+| Pause / remap controls | Esc |
 | Mute / fullscreen | M / F |
+| Turn story page | Enter or click |
 
-Touch controls are also included. Progress and mute preferences are stored locally in the browser.
+Touch controls and remappable keys are included. Room progress, keybindings and mute preferences are stored locally in the browser.
 
 ## Implementation
 
@@ -72,6 +75,11 @@ src/
   festival.js   Festival decorations and colour effects
   book.js       Storybook illustrations and interactive narrative
   main.js       Game loop, input, progression and UI
+  campaign.js   Six-chapter room order and clues
+  controls.js   Key remapping and persistence
+  tale.js       Chapter story and narrative
+  lanterns.js, expedition.js, steps.js, garlands.js, echoes.js, duels.js
+                Puzzle, platform, echo and encounter systems
   audio.js      Music playback and sound effects
 public/
   art/          Environment and cover artwork
@@ -100,14 +108,21 @@ npm run preview  # Preview the production build
 npm run release  # Package an offline HTML release
 ```
 
-For deployment, host the contents of `dist/` on a static HTTPS hosting service.
+For deployment, host the contents of `dist/` on a static HTTPS hosting service. The live build is hosted on GitHub Pages.
+
+### Verification
+
+The current release passed 41/41 automated logic tests, a Chromium gameplay smoke test, offline HTML smoke test, and production browser checks opening and rendering all 22 rooms with no browser errors. Key remapping and persistence and touch layouts were tested. A continuous human playthrough and whole-game performance benchmark have not been measured.
+
+For browser verification, install Chromium with `npx playwright install chromium`, then run `npm run browser`. `npm run release` produces `release/Gulaal.html` for offline play.
 
 ## Credits and AI disclosure
 
 - **Aditya Nigam** — original story, concept, creative direction, project guidance, iteration and playtesting.
 - **Claude** — narrative editing and polish.
 - **Google image generation** — visual exploration and art direction assistance.
-- **OpenAI Codex** — implementation, generated artwork, integration and development assistance.
+- **OpenAI Codex and Kimi K3.1 Pro** — AI-assisted implementation, testing, integration and development under my direction.
+- **OpenAI ImageGen and Sound** — original generated visual assets and instrumental score. See `ART.md` and `public/NOTICES.txt` for art provenance and third-party notices.
 - **AI-generated soundtrack** — original music generated for the project.
 - **Three.js, Vite, Playwright, Fontsource** — rendering, tooling, browser test infrastructure and typography (Cinzel and Cormorant Garamond).
 

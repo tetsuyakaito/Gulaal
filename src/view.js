@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {canopy,gulal} from './festival.js'
+import {art} from './campaign.js'
 import {createActor} from './actor.js'
 import {createStoneKit} from './stone.js'
 import {createFoe} from './foes.js'
 import {isOpen,solid} from './game.js'
-import {paradoxRoom,createParadoxView} from './paradox.js'
+import {createParadoxView} from './paradox.js'
 
 const pink=0xff2867, gold=0xffca64
 function mesh(parent,geom,mat,x=0,y=0,z=0) {
@@ -104,16 +105,17 @@ export function makeView(){
     const rim=new T.DirectionalLight(day?0xffbc91:0x89d9ff,1.95)
     rim.position.set(4,6,-5)
     scene.add(new T.HemisphereLight(day?0xffebdc:0xbacfff,0x774c63,1.9),sun,rim,actor.root)
-    const bg=window.gulaalArt?.[r.art]??(import.meta.env.BASE_URL+'art/'+r.art+'.webp')
+    const theme=art[g.index]||r.art
+    const bg=window.gulaalArt?.[theme]??(import.meta.env.BASE_URL+'art/'+theme+'.webp')
     sky.style.backgroundImage='url('+bg+')'
     sky.style.transition='none'
-    sky.style.filter=['brightness(.62) saturate(.77)','brightness(.76)','brightness(.76) saturate(.8)','brightness(.93)','brightness(.61) saturate(.96)','brightness(.86)'][g.index]
+    sky.style.filter=['brightness(.62) saturate(.77)','brightness(.76)','brightness(.76) saturate(.8)','brightness(.93)','brightness(.61) saturate(.96)','brightness(.86)'][g.index]??r.filter??'brightness(.78)'
     requestAnimationFrame(()=>sky.style.transition='')
     const hand=paintHand(),pigment=gulal()
     const fringe=canopy(g.index)
     scene.add(fringe)
     const slabs=r.slabs.map(([x,y,w,s],i)=>{
-      const m=kit.platform(w,s?'floating':'solid',13*g.index+i+5)
+      const m=kit.platform(w,s||r.slabs[i][5]?'floating':'solid',13*g.index+i+5)
       scene.add(m)
       m.position.set(x,y,s?-s/.58:0)
       if(s){
@@ -130,7 +132,7 @@ export function makeView(){
       scene.add(foe.root);return foe
     })
     const bells=(r.bells||[]).map(([x,y])=>hangingBell(scene,x,y))
-    const extra=r===paradoxRoom?createParadoxView():null
+    const extra=g.index===5?createParadoxView():r.createView?.(g,slabs)
     if(extra)scene.add(extra.root)
     const shade=mesh(scene,new T.CircleGeometry(.49,24),new T.MeshBasicMaterial({color:0x150a1a,transparent:true,opacity:.53,depthWrite:false}))
     shade.rotation.x=-1.56
@@ -152,11 +154,11 @@ export function makeView(){
     const phase=Math.sin(g.view*Math.PI)
     const span=Math.min(29,Math.max(14,(g.index===0?13.8:12)*w/h))*(1+(reduced?0:phase*.058))
     const height=span*h/w
-    const dest=Math.max(Math.min(g.index===0?7.25:5,span*.32),Math.min(p.x+Math.min(3,span*.145),r.door-2.2))
+    const dest=r.focusX?.(g,span)??Math.max(Math.min(g.index===0?7.25:5,span*.32),Math.min(p.x+Math.min(3,span*.145),r.door-2.2))
     const rate=1-Math.exp(-6.5*dt)
     v.cx+=(dest-v.cx)*(Math.abs(p.x-v.previous)>3?1:rate)
     v.previous=p.x
-    v.cy+=(Math.min(2.95,1.95+Math.max(0,p.y)*.21)-v.cy)*rate
+    v.cy+=(Math.max(1.95+Math.max(0,p.y)*.21,p.y+3.6-height/2)-v.cy)*rate
     v.shake=Math.max(0,v.shake-dt*1.5)
     const center=v.cx+(reduced?0:v.shake*Math.sin(122*t))
     cam.left=-span*cs/2;cam.right=-cam.left
@@ -170,7 +172,7 @@ export function makeView(){
     v.fringe.scale.set(span*cs*1.32,layerH,1)
     v.fringe.position.set(-movement*span,height/2-layerH*.48,-38).applyQuaternion(cam.quaternion).add(cam.position)
     // Keep the projected walking surface glued to physics during camera yaw.
-    v.slabs.forEach((m,i)=>{m.position.y=r.slabs[i][1]+Math.tan(pitch)*m.position.z/cs})
+    v.slabs.forEach((m,i)=>{m.position.x=r.slabs[i][0];m.position.y=r.slabs[i][1]+Math.tan(pitch)*m.position.z/cs})
     const pan=50*(center/r.door-.5)
     sky.style.transform='scale(1.14) translate('+(-pan*.115+g.view*2.85)+'%,'+((v.cy-2)*1.6)+'%)'
     v.exit.children[1].material.color.set(isOpen(g)?0xffffff:0x49213a)

@@ -1,3 +1,9 @@
+import {duelRooms} from "./duels.js"
+import {garlandRooms} from "./garlands.js"
+import {lanternRooms} from './lanterns.js'
+import {echoRooms} from './echoes.js'
+import {stepRooms} from './steps.js'
+import {expedition} from './expedition.js'
 import {paradoxRoom,tickParadox} from './paradox.js'
 // The painted plane is an orthographic projection. A far ledge sweeps
 // horizontally as the lens turns. Feet follow it, free bodies obey gravity.
@@ -5,14 +11,14 @@ export const rooms = [
   {
     name:'The Borrowed Bridge', door:16, exitY:0, start:0, art:'well',
     slabs:[[-2,0,12], [2.25,1.28,4.8,6.75], [18,0,9]],
-    hint:'E  ·  Turn the mask to draw the far bridge closer.',
+    hint:'Turn the mask to draw the far bridge closer.',
     enemies:[]
   },
   {
     name:'The Kite Court', door:36, exitY:.2, start:0, art:'well',
     slabs:[[-2,0,12],[7.6,.7,4,7],[17,.2,7],[17,1.7,4.8,7.7],[29,1.25,3],[37,.2,8]],
     enemies:[[16,.2],[34.8,.2]],
-    hint:'Ride a painted ledge as you turn. Strike the kites with J.'
+    hint:'Ride a painted ledge as you turn. Strike the kites twice.'
   },
   {
     name:'The Two Courtyards', door:34, exitY:.6, start:0, art:'inner',
@@ -25,7 +31,7 @@ export const rooms = [
   {
     name:'The Falling Sky', door:43, exitY:1.4, start:0, art:'palace',
     slabs:[[-1,0,9],[7,1.45,3,6.2],[16,.25,4],[22,1.65,3.1,7.4],[34,.3,4],[43,1.4,8]],
-    hint:'Shift  ·  Dash in the air. Down + J rebounds off a kite.',
+    hint:'Dash in the air or dive onto a kite.',
     enemies:[[16,.25],[23,2.6],[34,.3],[42,1.4]]
   },
   {
@@ -37,17 +43,29 @@ export const rooms = [
 ]
 
 rooms.push(paradoxRoom)
+rooms.splice(6,0,...lanternRooms)
+stepRooms.forEach((r,i)=>rooms[8+i]=r)
+echoRooms.forEach((r,i)=>rooms[11+i]=r)
+expedition.forEach((r,i)=>rooms[14+i]=r)
+duelRooms.forEach((r,i)=>rooms[17+i]=r)
+garlandRooms.forEach((r,i)=>rooms[20+i]=r)
 export const projected = (s,v) => s[0]+(s[3]||0)*v
 export function game(index=0){
-  const r=rooms[index]
+  const def=rooms[index]
+  const r={...def,slabs:def.slabs.map(s=>s.slice())}
   const enemies=r.enemies.map(([x,y,boss=false],i)=>({
     x,y:y+1,home:x,base:y, boss, hp:boss?8:2, phase:0, clock:i*.51, hit:0, wind:0, strike:0, dir:-1
   }))
   const p={x:r.start,y:0,face:1,vx:0,vy:0,ground:true,on:0,hp:5,coyote:.1,airDash:true,dash:0,attack:0,dive:false,hurt:0,dead:0,buffer:0}
-  return {index,r,p,enemies,bells:(r.bells||[]).map(()=>false),view:0,target:0,time:0,freeze:0,save:[0,0,0],hits:new Set(),won:false,events:[],turned:false,tip:'',tipTime:0}
+  const state={index,r,p,enemies,bells:(r.bells||[]).map(()=>false),view:0,target:0,time:0,freeze:0,save:[0,0,0],hits:new Set(),won:false,events:[],turned:false,tip:'',tipTime:0}
+  state.hints=0
+  state.damage=dir=>damage(state,dir)
+  r.init?.(state)
+  return state
 }
 export function isOpen(g){
-  if(g.r===paradoxRoom)return !!g.puzzle?.solved
+  if(g.index===5)return !!g.puzzle?.solved
+  if(g.r.solved&&!g.r.solved(g))return false
   return g.enemies.every(e=>e.hp<=0)&&g.bells.every(Boolean)
 }
 export function solid(g,e){return !e.boss || Math.abs(e.phase-g.view)<.1}
@@ -105,7 +123,7 @@ function fight(g,dt){
         e.phase=1-e.phase
         e.home=e.phase?6:13
         e.x=e.home;e.clock=0
-        tip(g,'E  ·  Follow the Keeper through the painting.')
+        tip(g,'Follow the Keeper through the painting.')
       }
       if(isOpen(g)){event(g,'open',r.door,r.exitY+1);tip(g,'The way is open.')}
     }else if(!e.hit&&dist<(e.boss?1.2:.82)&&Math.abs(dy)<(e.boss?1.55:1)){
@@ -129,14 +147,15 @@ export function step(g,a,dt){
     if(!p.dead){
       const [x,on,view]=g.save
       Object.assign(p,{x,y:r.slabs[on][1],ground:true,on,vx:0,vy:0,hurt:1,hp:p.hp||5,airDash:true,dive:false})
-      g.view=g.target=view;event(g,'return')
+      g.view=g.target=view;g.turnBuffer=g.attackBuffer=p.buffer=0;event(g,'return')
     }
     return
   }
   if(a.reset){die(g);return}
-  if(a.turnPress){
-    if(!p.ground)tip(g,'Land first, then turn the mask.',1.4)
-    else if(g.view===g.target){g.target=1-g.target;g.turned=true;event(g,'turn')}
+  if(g.turnBuffer>0)g.turnBuffer-=dt
+  if(a.turnPress||(g.turnBuffer>0&&p.ground)){
+    if(!p.ground){g.turnBuffer=.22;tip(g,'The mask turns when you land.',1.1)}
+    else if(g.view===g.target){g.target=1-g.target;g.turnBuffer=0;g.turned=true;event(g,'turn')}
   }
   if(g.view!==g.target){
     const old=g.view
@@ -146,8 +165,12 @@ export function step(g,a,dt){
     return
   }
   for(const n of ['dash','attack','hurt','coyote','buffer'])p[n]=Math.max(0,p[n]-dt)
+  r.before?.(g,dt)
   if(a.jumpPress)p.buffer=.13
-  if(a.attackPress&&!p.attack&&!p.dash){
+  if(a.attackPress)g.attackBuffer=.13
+  if(g.attackBuffer>0)g.attackBuffer-=dt
+  if(g.attackBuffer>0&&!p.attack&&!p.dash){
+    g.attackBuffer=0
     p.attack=.28;p.dive=!!(a.down&&!p.ground);g.hits.clear()
     if(p.dive)p.vy=-15
     event(g,'slash')
@@ -171,20 +194,21 @@ export function step(g,a,dt){
   p.ground=false;p.on=-1
   if(p.vy<=0){
     r.slabs.forEach((s,i)=>{
-      if(prev<s[1]-.0001||p.y>s[1]||Math.abs(p.x-projected(s,g.view))>s[2]/2+.1)return
+      if(s[4]||prev<s[1]-.0001||p.y>s[1]||Math.abs(p.x-projected(s,g.view))>s[2]/2+.1)return
       p.y=s[1];p.vy=0;p.ground=true;p.on=i;p.coyote=.105
       if(!p.dash)p.airDash=true
       if(oldOn<0)event(g,'land',p.x,p.y)
-      if(!s[3]&&s[2]>=3 && s[0]-s[2]/2>g.save[0]&&Math.abs(p.x-s[0])<s[2]/2-.22){
+      if(!s[5]&&!s[3]&&s[2]>=3 && s[0]-s[2]/2>g.save[0]&&Math.abs(p.x-s[0])<s[2]/2-.22){
         g.save=[s[0]-s[2]/2+.75,i,g.view]
       }
     })
   }
   if(p.y< -3.4){die(g);return}
   fight(g,dt)
-  if(r===paradoxRoom)tickParadox(g,dt)
+  if(g.index===5)tickParadox(g,dt)
+  r.tick?.(g,dt)
   if(p.ground&&Math.abs(p.x-r.door)<.88&&Math.abs(p.y-r.exitY)<.2){
     if(isOpen(g)){g.won=true;event(g,'open')}
-    else tip(g,r===paradoxRoom?r.hint:g.bells.includes(false)?'Ring both bells to break the seal.':'Defeat the remaining guardians to open the arch.',1)
+    else tip(g,g.index===5||r.solved&&!r.solved(g)?r.hint:g.bells.includes(false)?'Ring both bells to break the seal.':'Defeat the remaining guardians to open the arch.',1)
   }
 }

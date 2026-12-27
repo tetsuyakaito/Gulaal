@@ -64,3 +64,50 @@
 @media(prefers-reduced-motion:reduce){
   #book.folio-open * {animation:none;transition:none}
 }
+/* Cloth binding, gilded leaves and ivory spreads under the reading lamp. */
+#book.folio-open:has(.binding){background:radial-gradient(ellipse 59% 66% at 49% 50%,#473226 8%,#241a17 55%,#070505 92%);perspective:175vh}
+#book .binding{position:relative;width:min(89vw,147vh);aspect-ratio:1.87;background:#351a22;transform:rotateX(5deg);border:1px solid #9c6647;border-radius:8px;box-shadow:0 4px 0 #2b161d,0 12px 8px #10070888,0 4vh 5vh #000c;padding:1%;display:grid}
+#book .binding.opening{animation:book-arrive .82s cubic-bezier(.17,.7,.29,1) both}
+#book .fb-sheet{position:relative;perspective:170vh;isolation:isolate;color:#301b16;display:grid;grid-template-columns:1fr 1fr;width:100%;height:100%;padding:0;animation:none;box-shadow:0 1px 0 #765337,0 2px 0 #b79a70,0 3px 0 #745638,0 5px 0 #b29971,0 7px 0 #6c4b31,0 8px 0 #d1b485}
+#book .fb-copy,#book .fb-art,#book .leaf:after{background-color:#f5e8ca;background-image:radial-gradient(ellipse at 48% 40%,#fff7e4bf 15%,#eedcb63b 60%,#965a2422 100%),repeating-radial-gradient(ellipse at 0 0,#724c2612 0,.7px,transparent .8px,transparent 3px);background-size:auto,5px 7px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:100%;padding:6% 8%;box-shadow:inset -4px 0 15px #38170b27,inset -2vw 0 3vw -1vw #46261862}
+#book .fb-art{padding:0;box-shadow:inset 3px 0 9px #361a1344,inset 2vw 0 2vw -1vw #47261155;cursor:pointer}
+#book .fb-art:after,#book .fb-copy:after{content:'';position:absolute;inset:4%;border:1px solid #86542350;pointer-events:none}
+#book .fb-art:after{inset:4.5%;outline:1px solid #78412f3d;outline-offset:4px}
+#book .fb-scene{width:97%;height:auto;max-height:100%}
+#book .fb-label{color:#875337}
+#book .fb-sheet h2{margin:3.5% 0 7%;font-size:min(5.3vw,8.6vh);text-wrap:balance}
+#book .fb-sheet p{font-size:clamp(15px,min(2.02vw,3.28vh),42px);line-height:1.31;font-weight:600}
+#book .fb-sheet .fb-turn{color:#7c2833;margin-top:6%;font-weight:600;letter-spacing:.16em}
+#book .fb-turn:hover{color:#c31352}
+#book .leaf{position:absolute;right:0;top:0;width:50%;height:100%;transform-origin:left;transform-style:preserve-3d;animation:fb-flip .68s ease-in-out both;pointer-events:none;z-index:5}
+#book .leaf.prev{left:0;transform-origin:right;animation-name:fb-back}
+#book .leaf>*{backface-visibility:hidden}
+#book .leaf:after{content:'';position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden}
+#book .fb-foot{position:fixed;display:flex;align-items:center;justify-content:center;gap:10px;bottom:1.8vh;left:0;right:0}
+#book .fb-foot i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #aa9176}
+#book .fb-foot .pink{background:#ff5783;border-color:#ff939e;box-shadow:0 0 12px #ff2b61aa}
+#book .fb-foot button{font-size:22px;padding:3px 14px}
+#book .fb-foot button:disabled{opacity:.2}
+@keyframes fb-flip{0%{transform:rotateY(0)}60%{filter:brightness(.8)}95%{opacity:1}100%{transform:rotateY(-179deg);opacity:0;visibility:hidden}}
+@keyframes fb-back{0%{transform:rotateY(0)}90%{opacity:1}100%{transform:rotateY(179deg);opacity:0;visibility:hidden}}
+@keyframes book-arrive{from{transform:translateY(10%) rotateX(42deg) rotateZ(-5deg) scale(.62);opacity:0}to{transform:rotateX(5deg)}}
+@media(max-aspect-ratio:11/10){
+ #book .binding{width:min(89vw,65vh);aspect-ratio:auto;padding:1.5vw}
+ #book .fb-sheet{display:flex;flex-direction:column-reverse;padding:0}
+ #book .fb-sheet .fb-art{width:100%;height:33vh}
+ #book .fb-copy{width:100%;min-height:36vh;padding:6% 7%}
+ #book .fb-art:after{display:none}
+ #book .fb-sheet h2{font-size:min(10vw,5.8vh);margin:3% 0}
+ #book .fb-sheet p{font-size:min(5vw,2.6vh)}
+ #book .fb-sheet .fb-turn{margin-top:2%}
+ #book .leaf{display:none}
+}
+@media(max-height:520px) and (min-aspect-ratio:11/10){
+ #book .fb-sheet h2{font-size:7.5vh;margin:2% 0}
+ #book .fb-sheet p{font-size:3.8vh}
+ #book .fb-copy{padding:4% 6%}
+ #book .fb-sheet .fb-turn{margin-top:2%;font-size:10px}
+ #book .fb-foot{bottom:0}
+ #book button.fb-skip{top:0;padding:.45em}
+}
+@media(prefers-reduced-motion:reduce){#book .binding.opening{animation:none}#book .leaf{display:none}}

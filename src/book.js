@@ -1,3 +1,5 @@
+import {tale,headings} from './tale.js'
+import {audio} from './audio.js'
 import './book.css'
 
 const ink = '#100e10'
@@ -88,6 +90,49 @@ function gate() {
     <path stroke="${paper}" d="M27 635H831M135 665H718 M269 673H608" opacity=".7"/>`
 }
 
+function vignette(scene,dust){
+  const boy=(x=294,y=633,s=1,flip=false)=>place(child(false,true,true),x,y,s,flip)
+  const girl=(x=537,y=633,s=1,flip=true)=>place(child(true,false,true),x,y,s,flip)
+  const path=(d,fill=ink,stroke='none',width=2)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+  const thread=(d,col=pink,w=4)=>path(d,'none',col,w)
+  const shadow=path('M75 0H788V690H75Z',ink)
+  const orb=(x,y,r,color)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>'
+  const jar=path('M-49 0 Q-118-79-66-118L-35-137V-164H35V-137L66-118Q118-79 49 0Z')+thread('M-81-100H81M-89-74H89M-29-145H29',paper,4)+repeat(10,i=>place(path('M0 0l4 6-4 6-4-6Z',pink),-70+15*i,-93))
+  const light=path('M0-132V-35','none',ink,3)+path('M-25-42H25L36 0L19 36H-19L-36 0Z',pink,ink,5)+path('M-23-40H22V-55H-23ZM-16 34H16V44H-16Z')+thread('M0-38V31M-14-36Q-30 0-9 31M14-36Q30 0 9 31',paper,2)
+  const crown=path('M-90-62L-103-141L-60-113L-57-162L-30-135L0-202L30-135L57-162L60-113L103-141L90-62Z',ink,paper,3)+orb(0,-108,17,pink)+thread('M-80-77L-24-84L0-65L24-84L80-77',paper,3)
+  const face=path('M-88-72L-65 15L0 72L65 15L88-72Z')+path('M-66-45Q-52-6-15-24ZM66-45Q52-6 15-24Z',paper)+thread('M0-24L-8 6H4M-19 24H19',paper,3)
+  const king=path('M-230 290L-173 79L-64 18H64L173 79L230 290Z')+face+crown+repeat(6,i=>thread('M-125 '+(60+i*11)+' Q0 '+(170+i*21)+' 125 '+(60+i*11),'url(#folioHatch)',5))
+  const sky=repeat(12,i=>thread('M'+(122+i*50)+' 94l-45 310',ink,2))
+  const flame=path('M-54 0 Q-8 40 54 0Z')+path('M0-5Q-36-15 4-78Q4-47 17-31Q29-14 0-5Z',pink)+thread('M-43 6H43',paper)
+  const mirror=path('M427 114H433V634H427Z',pink)+repeat(5,i=>thread('M350 '+(320+i*43)+'l135-145',paper,6))
+  const cord=thread('M96 346Q294 541 453 342T770 353',pink,6)
+  const decor=()=>{
+    switch(scene){
+      case 'hide':return girl(580,634,1.04,true)+place(child(),243,631,.85)+place(jar,219,637,1.44)+place(jar,399,633,.8)
+      case 'print':return shadow+place(palm,458,424,4.2)+place(dust,410,420,1.31)+place(child(false,false,true),250,633,1.35)
+      case 'bell':return boy()+thread('M477 106V321',ink,8)+path('M352 476Q382 474 403 392Q404 320 477 303Q550 320 551 392Q572 474 602 476Z')+orb(477,482,22,ink)+thread('M382 450H572',pink,6)+thread('M605 389l38-12M605 418l57 12',pink,6)
+      case 'lamps':return repeat(7,i=>place(light,142+96*i,364+42*Math.sin(i*2),.86))+boy(329,631,.85)
+      case 'tusker':return path('M110 349Q219 170 416 274L493 326Q624 279 667 378L675 518Q698 569 740 508Q751 609 677 609Q606 609 613 472L507 484L490 634H415L387 494H270L232 634H159L169 465Z')+orb(590,372,10,paper)+thread('M239 284L248 408Q335 462 440 417L460 300',paper,10)+thread('M428 629Q580 599 666 638',pink,11)+place(dust,472,611,.34)
+      case 'cloth':return boy(302)+path('M333 524L415 391L389 338L514 306L703 133L572 329L438 375L499 438Z',ink)+cord
+      case 'reflection':return mirror+boy(342,633,1.22)+girl(520,633,1.22)
+      case 'mirror':return mirror+boy(277,633,.98,true)+girl(579,633,.98,false)+place(palm,413,397,.8)+place(palm,455,397,.8,true)
+      case 'steps':return shadow+repeat(3,i=>place(palm,268+i*160,483-i*78,1.53,i%2))+girl(620,633,.72)
+      case 'dance':return place(child(false,true),241,631,1.06)+place(child(true),594,631,1.1)+repeat(3,i=>orb(385+46*i,424,10,pink))
+      case 'sun':return orb(430,361,182,ink)+repeat(30,i=>'<g transform="rotate('+12*i+' 430 361)">'+thread('M430 182V151',ink,5)+'</g>')+place(bird,386,360,2.66)+place(dust,572,371,.6)
+      case 'keeper':return place(king,431,418,1.12)+boy(181,633,.74)+girl(685,633,.76)
+      case 'trapped':return place(king,429,345,.71)+place(child(),306,631,.8,true)+place(child(true),553,631,.8,true)+place(dust,403,528,.42)
+      case 'sister':return girl(457,633,1.72)+thread('M316 406Q228 250 421 285L632 154',pink,7)+place(palm,304,404,.85)
+      case 'hands':return shadow+repeat(6,i=>place(palm,176+i*98,555-51*i,1.13,i%2))+place(dust,433,412,1.23)
+      case 'flame':return sky+girl(571,633,1.12)+boy(281,633,1.12)+place(flame,430,471,1.1)
+      case 'strings':case 'line':return repeat(4,i=>thread('M'+(196+i*154)+' 120v354',i===1||i===2?pink:ink,4))+place(child(),261,578,1.2)+place(child(true),589,578,1.2,true)+place(crown,430,334,.7)
+      case 'wall':return boy(320)+path('M399 0H654L685 206L497 283L541 377L423 495L435 310L378 278L449 202Z')+place(dust,465,341,.47)
+      case 'release':return sky+place(bird,388,371,3.38)+place(dust,471,388,1.72)+repeat(9,i=>orb(151+i*66,568+Math.sin(i)*32,i%3+4,pink))
+      case 'home':return girl(496)+place(jar,228,632,1.03)+place(king,594,501,.44)+path('M448 378Q583 190 732 378Z',pink)+thread('M584 326V519',ink,4)
+    }
+  }
+  return '<g clip-path="url(#folioArch)">'+decor()+'</g>'
+}
+
 function illustration(scene) {
   const dust = `<g fill="${pink}">${repeat(110,i=>{
     const a=i*2.4, r=10+Math.pow(i/110,1.55)*146
@@ -112,6 +157,8 @@ function illustration(scene) {
   } else if (scene === 'door') {
     foreground = `<path d="M434 633V427Q423 382 471 378Q490 341 536 316Q582 341 601 378Q649 382 638 427V633Z" fill="${ink}" stroke="${paper}" stroke-width="4"/>
     ${place(palm,557,470,1.05)}${place(child(false,true),325,633,1.16)}`
+  } else if(scene!=='found'){
+    foreground=vignette(scene,dust)
   } else {
     foreground = place(child(false,false,true),363,633,1.12) + place(child(true,false,true),533,633,1.19,true) +
     place(`<g class="fb-gulal">${dust}</g>`,445,445,.58)+place(bird,248,605,.87,true)
@@ -121,20 +168,13 @@ function illustration(scene) {
     ${foreground}</svg>`
 }
 
-const intro = [
-  ['play', 'One last game', 'She counted to ten. I counted to a hundred. She never came looking.'],
-  ['taken', 'A third shadow', 'The Keeper in the wall painting had reached out and pulled my sister in. Her pink handprint was still warm.'],
-  ['mask', 'The kingfisher', 'For Holi, she’d painted me a wooden mask. It matched the bird on the wall, down to its crooked beak. Now the bird had no face.'],
-  ['door', 'The other side', 'I put on the mask and lined up my shadow with the bird. The wall opened. On the other side, another pink handprint.']
-]
-const ending = [['found', 'A hundred and one', '“Found you,” I said. She dabbed my nose with pink. “You’re it. And this time, no peeking.”']]
 const arrow = '<svg viewBox="0 0 54 14" width="54" height="14" aria-hidden="true"><path stroke="currentColor" fill="none" d="M1 7H52M42 1L52 7L42 13"/></svg>'
 const smallText = (text) => `<div class="fb-label">${text}</div>`
 const turn = (text) => `<button class="fb-turn" type="button">${text}${arrow}</button>`
 
 // Distances in the sentence are fractions of its laid-out width. This stays
 // playable when a font loads, the window resizes or aspect ratio changes.
-function wordPuzzle(book, onDone, signal) {
+function wordPuzzle(book, onDone, signal, controls) {
   const palace = `<svg viewBox="0 0 355 345" aria-hidden="true">
   <defs><pattern id="folioHatch" width="4" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L4 0" stroke="${paper}" stroke-width=".9"/></pattern></defs>
   ${place(balcony('#564c40'),218,278,.5)}${place(balcony('#c0b39a'),106,252,.8)}
@@ -147,7 +187,7 @@ function wordPuzzle(book, onDone, signal) {
       <div class="fb-words"><span>The two courtyards</span> <button type="button" class="fb-never">never</button> <span>touched.</span>
       <svg class="fb-player" aria-hidden="true" viewBox="-135 -227 225 229">${place(child(false,true),0,0)}</svg></div>
     </div>
-    <p class="fb-hint" aria-live="polite">Move with A / D or ← / →. Jump onto <em>never</em> with Space, or tap the word.</p>
+    <p class="fb-hint" aria-live="polite">Move with ${controls.name("left")} / ${controls.name("right")}. Jump onto <em>never</em> with ${controls.name("jump")}, or tap the word.</p>
     <div class="fb-answer" hidden>${turn('Step through')}</div>
   </section>`
   const word = book.querySelector('.fb-never')
@@ -172,7 +212,7 @@ function wordPuzzle(book, onDone, signal) {
   book.querySelector('.fb-turn').onclick = onDone
   word.onclick = () => { target=true; held.clear() }
   const key = (event) => {
-    const k=event.code
+    const k=['left','right','jump'].map((a,i)=>controls.matches(a,event.code)?['ArrowLeft','ArrowRight','Space'][i]:'').find(Boolean)||event.code
     if (k==='Escape' && event.type==='keydown' && !event.repeat) { event.preventDefault(); onDone(); return }
     if (solved) {
       if (event.type==='keydown' && ['Space','Enter','ArrowRight'].includes(k)) {
@@ -181,7 +221,7 @@ function wordPuzzle(book, onDone, signal) {
       }
       return
     }
-    if (!['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','KeyW','KeyA','KeyD'].includes(k)) return
+    if (!['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','KeyW'].includes(k)) return
     event.preventDefault()
     if (event.type==='keyup') { held.delete(k); return }
     if(event.repeat) return
@@ -199,7 +239,7 @@ function wordPuzzle(book, onDone, signal) {
     const dt = Math.min(.04, (now-t0)/1000)
     t0=now
     const distance = center()-x
-    let dir = Number(held.has('ArrowRight') || held.has('KeyD')) - Number(held.has('ArrowLeft') || held.has('KeyA'))
+    let dir = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
     if (target) {
       dir=Math.sign(distance)
       if(Math.abs(distance)<.16) jump()
@@ -222,7 +262,7 @@ function wordPuzzle(book, onDone, signal) {
 }
 
 let closeBook
-export function showBook(kind, onDone) {
+export function showBook(kind, onDone, controls) {
   closeBook?.()
   const book = document.querySelector('#book')
   const controller = new AbortController()
@@ -241,31 +281,67 @@ export function showBook(kind, onDone) {
     onDone()
   }
   if (kind==='page') {
-    wordPuzzle(book,finish,signal)
+    wordPuzzle(book,finish,signal,controls)
     return
   }
-  const isEnding = kind==='ending'
-  const pages = isEnding ? ending : intro
-  let current=0
-  function next() {
-    if(current===pages.length) { finish(); return }
-    const [scene, title, body] = pages[current++]
-    const label = isEnding ? 'Epilogue' : 'Holi &nbsp; · &nbsp; '+['I','II','III','IV'][current-1]
-    const action = isEnding ? 'Close the book' : current===pages.length ? 'Enter the painting' : 'Turn the page'
-    book.innerHTML = `<section class="fb-sheet">
-      <div class="fb-copy" aria-live="polite">${smallText(label)}
-      <h2>${title}</h2><p>${body}</p>${turn(action)}</div>
-      ${illustration(scene)}</section>
-      ${isEnding?'':'<button class="fb-skip" type="button">Skip story &nbsp; ↗</button>'}`
-    book.querySelector('.fb-turn').onclick=next
-    if(!isEnding) book.querySelector('.fb-skip').onclick=finish
+  const pages=tale[kind]
+  const end=kind==='ending'
+  const smallEnd=end?'Close the book':kind==='intro'?'Enter the painting':'Step inside'
+  let index=0, lastTurn=0
+  function show(direction=0){
+    const [scene,title,body]=pages[index]
+    const action=index===pages.length-1?smallEnd:'Turn the page'
+    const last=book.querySelector('.fb-sheet')
+    const leaf=last?.querySelector(direction>0?'.fb-art':'.fb-copy')?.outerHTML
+    book.innerHTML=`<div class="binding ${direction?'':'opening'}">
+      <section class="fb-sheet">
+        <div class="fb-copy" aria-live="polite">${smallText(headings[kind])}
+        <h2>${title}</h2><p>${body}</p>${turn(action)}</div>
+        <div class="fb-art">${illustration(scene)}</div>
+        ${leaf?'<div aria-hidden="true" inert class="leaf '+(direction<0?'prev':'')+'">'+leaf+'</div>':''}
+      </section>
+      </div>
+      <div class="fb-foot"><button class="fb-prev" ${index?'':'disabled'}>←</button>
+        ${pages.map((_,i)=>'<i class="'+(i<=index?'pink':'')+'"></i>').join('')}
+        <button class="fb-next">→</button>
+      </div>
+      ${end?'':'<button class="fb-skip" type="button">Skip story &nbsp; ↗</button>'}`
+    book.querySelector('.fb-turn').onclick=()=>advance(1)
+    book.querySelector('.fb-next').onclick=()=>advance(1)
+    book.querySelector('.fb-prev').onclick=()=>advance(-1)
+    book.querySelector('.fb-art').onclick=()=>advance(1)
+    book.querySelector('.fb-next').setAttribute('aria-label',action)
+    book.querySelector('.fb-prev').setAttribute('aria-label','Previous page')
+    if(!end)book.querySelector('.fb-skip').onclick=finish
   }
-  next()
-  window.addEventListener('keydown', event=>{
-    if (!['ArrowRight','Space','Escape','Enter'].includes(event.code)) return
+  function advance(d){
+    if(signal.aborted||index+d<0)return
+    if(index+d>=pages.length){finish();return}
+    index+=d
+    lastTurn=performance.now()
+    audio.play('page')
+    show(d)
+  }
+  show()
+  let sum=0
+  window.addEventListener('wheel',ev=>{
+    if(performance.now()-lastTurn<820)return
+    sum+=ev.deltaY*(ev.deltaMode?24:1)
+    if(Math.abs(sum)>55){advance(Math.sign(sum));sum=0}
+  },{signal,passive:true})
+  let finger
+  book.addEventListener('touchstart',ev=>{finger=ev.touches[0].clientX},{signal,passive:true})
+  book.addEventListener('touchend',ev=>{
+    const dx=finger-ev.changedTouches[0].clientX
+    if(Math.abs(dx)>60)advance(Math.sign(dx))
+  },{signal,passive:true})
+  window.addEventListener('keydown',event=>{
+    const k=event.code
+    if(!['ArrowRight','ArrowLeft','PageUp','PageDown','Space','Escape','Enter'].includes(k))return
     event.preventDefault()
-    if(event.repeat) return
-    if(event.code==='Escape' || ((event.code==='Enter' || event.code==='Space') && document.activeElement?.matches('.fb-skip'))) finish()
-    else next()
-  }, {capture:true,signal})
+    if(event.repeat)return
+    if(k==='Escape')finish()
+    else if(['Enter','Space'].includes(k)&&book.contains(document.activeElement)&&document.activeElement.matches('button'))document.activeElement.click()
+    else advance(['ArrowLeft','PageUp'].includes(k)?-1:1)
+  },{capture:true,signal})
 }

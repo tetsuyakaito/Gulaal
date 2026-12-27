@@ -82,3 +82,28 @@ nav{top:2vh}
 #panel .actions{gap:12px}
 #panel .sub{font-size:11px}
 }
+.bind{padding:0 0 0 14px;min-width:5em;text-align:right}
+.bind kbd{display:inline-block;padding:1px 6px;border:1px solid #cda7754a;border-radius:4px;min-width:2em;text-align:center;font:500 .7em system-ui;letter-spacing:.035em}
+.bind:hover kbd,.bind.active kbd{color:white;border-color:var(--rose)}
+.bindingHelp{font-size:clamp(13px,2vh,20px);margin-top:1.35vh;color:#c6b69e}
+.bindingHelp button{text-decoration:underline;text-underline-offset:.18em;color:var(--paper)}
+#panel .actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:1.8em;justify-content:center}
+#panel .rosette svg{height:6vh}
+#panel #guide{font-size:clamp(16px,2.55vh,26px)}
+#panel{overflow:auto;justify-content:safe center;padding:2vh 0}
+#contents{position:fixed;inset:0;background:#0b080a;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;touch-action:pan-y;padding:4vh 4vw}
+#routes{display:grid;grid-template-columns:repeat(3,1fr);gap:3.4vh 4vw;margin:2.5vh auto 5vh}
+#routes section{display:flex;flex-direction:column;gap:5px}
+#routes h3{color:var(--gold);font:500 clamp(14px,1.26vw,25px) var(--label);margin:0 0 .4em;border-bottom:1px solid #cca67044;padding-bottom:.42em}
+#routes button{text-align:left;font-size:clamp(16px,1.47vw,28px);padding:.16em}
+#routes button:disabled{cursor:default;filter:none;color:#887e74}
+#routes button.here{color:#ff92a8}
+#clue span{display:block;border:1px solid currentColor;border-radius:50%;font:600 italic clamp(15px,1.26vw,23px)/1.2 'Cormorant Garamond';width:1.25em}
+#hint{max-width:min(88%,960px);width:fit-content;left:50%;transform:translateX(-50%);padding:9px 32px;bottom:4.2%;background:linear-gradient(90deg,transparent,#140d1abd 12%,#140d1ac7 88%,transparent);text-wrap:balance}
+#hint:empty{display:none}
+#hint.teach{font-size:clamp(22px,2.22vw,40px);white-space:pre-wrap}
+#title:has(#resume:not([hidden])) .actions{gap:2.2vh;margin-top:5.5vh}
+#objective{max-width:63vw}
+@media(max-width:800px){#routes{grid-template-columns:repeat(2,1fr)}#panel .actions{gap:14px}#panel #guide{font-size:16px}#panel .rosette{display:none}#panel .actions{margin-top:12px}#objective{font-size:14px}nav{gap:2px}}
+@media(max-width:540px){#routes{grid-template-columns:1fr}#title:has(#resume:not([hidden])) .actions{gap:1.4vh;margin-top:3vh}}
+@media(pointer:coarse){#hint{bottom:18%;padding:6px 14px}}

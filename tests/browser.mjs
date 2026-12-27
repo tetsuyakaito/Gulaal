@@ -39,25 +39,25 @@ try {
   assert.equal(await page.locator('#resume').isVisible(), false)
   await keys.press('Enter')
   const pages = new Set()
-  for (const key of ['ArrowRight', 'Space', 'Enter', 'Enter']) {
+  for (const key of ['ArrowRight', 'Space', 'Enter', 'Enter', 'Enter', 'Enter']) {
     assert.equal((await read()).mode, 'book')
     pages.add(await page.locator('#book h2').innerText())
     await keys.press(key)
   }
-  assert.equal(pages.size, 4)
+  assert.equal(pages.size, 6)
   assert.equal((await read()).roomIndex, 0)
   assert.ok(await page.locator('#world').isVisible())
 
-  await keys.down('d')
+  await keys.down('ArrowRight')
   await advance('fall into the gap', ({ p }) => p.dead > 0 && p.y < 0)
-  await keys.up('d')
+  await keys.up('ArrowRight')
   const respawn = await advance('respawn', ({ p }) => !p.dead && p.ground)
   assert.equal(respawn.p.on, 0)
   assert.equal(respawn.p.x, 0)
 
-  await keys.press('e')
+  await keys.press('s')
   await advance('turn the mask', state => state.view === 1)
-  await keys.down('d')
+  await keys.down('ArrowRight')
   await advance('approach edge', ({ p }) => p.x >= 3)
   await keys.down('Space')
   await advance('jump', ({ p }) => p.y > 1 && !p.ground)
@@ -67,7 +67,7 @@ try {
   await keys.down('Space')
   await advance('reach the arch', state => state.mode === 'changing')
   await keys.up('Space')
-  await keys.up('d')
+  await keys.up('ArrowRight')
   await advance('enter Kite Court', state => state.mode === 'game' && state.roomIndex === 1)
 
   await keys.press('Escape')
@@ -88,39 +88,39 @@ try {
   const saved = await advance('continue saved game', state => state.mode === 'game')
   assert.equal(saved.roomIndex, 1)
   assert.equal(saved.enemy.length, 2)
-  await keys.press('j')
+  await keys.press('a')
   await advance('slash', ({ p }) => p.attack > 0)
-  await keys.press('Shift')
+  await keys.press('d')
   await advance('dash', ({ p }) => p.dash > 0 && p.x > 0)
   await keys.press('r')
   await advance('return to safety', ({ p }) => p.dead > 0)
   await advance('return to starting ledge', ({ p }) => !p.dead && p.on === 0)
 
   async function jumpFrom(x, ledge, { coastAt, slash = false } = {}) {
-    await keys.down('d')
+    await keys.down('ArrowRight')
     await advance('run toward jump', ({ p }) => p.x >= x)
     await keys.down('Space')
     if (coastAt) {
       await advance('release before landing', ({ p }) => p.x >= coastAt)
-      await keys.up('d')
+      await keys.up('ArrowRight')
     }
     if (slash) {
       await advance('descend toward kite', ({ p }) => p.vy < 0 && p.y < 2.4)
-      await keys.press('j')
+      await keys.press('a')
     }
     await advance('land on ledge ' + ledge, ({ p }) => p.on === ledge)
     await keys.up('Space')
-    if (!coastAt) await keys.up('d')
+    if (!coastAt) await keys.up('ArrowRight')
   }
 
   async function defeatKite(index) {
     for (let i = 0; i < 10; i++) {
       const { p, enemy } = await read()
       const dx = enemy[index].x - p.x
-      const key = dx < 0 ? 'a' : 'd'
+      const key = dx < 0 ? 'ArrowLeft' : 'ArrowRight'
       const approach = dx * p.face < 0 || Math.abs(dx) > 2
       if (approach) await keys.down(key)
-      await keys.press('j')
+      await keys.press('a')
       await page.clock.fastForward(80)
       if (approach) await keys.up(key)
       if (!(await read()).enemy[index].hp) return
@@ -128,7 +128,7 @@ try {
     assert.fail('Could not defeat kite ' + index + ': ' + JSON.stringify(await read()))
   }
   await jumpFrom(1.6, 1)
-  await keys.press('e')
+  await keys.press('s')
   await advance('ride the ledge', ({ p, view }) => p.x > 13 && view === 1)
   await defeatKite(0)
   assert.match(await page.locator('#objective').innerText(), /1\/2/)
@@ -137,17 +137,49 @@ try {
   await jumpFrom(29.5, 5, { coastAt: 33, slash: true })
   await defeatKite(1)
   assert.match(await page.locator('#objective').innerText(), /reach the arch/i)
-  await keys.down('d')
+  await keys.down('ArrowRight')
   await advance('open the book', state => state.mode === 'book')
-  await keys.up('d')
+  await keys.up('ArrowRight')
   await keys.press('Enter')
   await page.clock.runFor(2400)
   assert.ok(await page.locator('#book .fb-answer').isVisible())
   await keys.press('Enter')
   await advance('enter the courtyards', state => state.roomIndex === 2 && state.mode === 'game')
 
+  // Jump to the boss room boundary. The fight itself uses keyboard inputs only.
+  await page.evaluate(()=>window.testGame.start(4))
+  let heldDirection=''
+  for(let i=0;i<320;i++){
+    const s=await read()
+    if(s.mode==='book')break
+    const keeper=s.enemy[0]
+    const dx=(keeper.hp ? keeper.x : 18)-s.p.x
+    const opposite=Math.sign(dx)!==s.p.face
+    let next=Math.abs(dx)>2.3||opposite||!keeper.hp ? (dx<0?'ArrowLeft':'ArrowRight') : ''
+    if(keeper.hp && s.view!==keeper.phase){
+      next=''
+      if(s.view===0||s.view===1)await keys.press('s')
+    }
+    if(next!==heldDirection){
+      if(heldDirection)await keys.up(heldDirection)
+      heldDirection=next
+      if(next)await keys.down(next)
+    }
+    if(keeper.hp&&!s.p.attack)await keys.press('a')
+    await page.clock.fastForward(60)
+  }
+  if(heldDirection)await keys.up(heldDirection)
+  assert.equal((await read()).mode,'book')
+  assert.equal((await read()).enemy[0].hp,0)
+  assert.equal(await page.locator('#book h2').innerText(),'The first drop')
+  await keys.press('Enter')
+  await keys.press('Enter')
+  assert.equal(await page.locator('#book h2').innerText(),'A hundred and one')
+  await keys.press('Enter')
+  assert.equal((await read()).mode,'title')
+  assert.equal(await page.locator('#resume').isVisible(),false)
   assert.deepEqual(errors, [])
-  console.log('Passed keyboard story, respawn, bridge crossing, pause, saved room, mute, dash, kite combat and word puzzle.')
+  console.log('Passed keyboard story, respawn, bridge crossing, pause, saved room, mute, dash, kite combat, word puzzle, boss and reunion.')
 } finally {
   await browser?.close()
   await server.close()
